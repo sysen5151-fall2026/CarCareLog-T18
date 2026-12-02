@@ -1,16 +1,22 @@
 """Exercise account isolation over the same HTTP entry point used by the browser."""
+import hashlib
 import json
+import os
+import platform
 import re
+import socket
 import sqlite3
 import threading
 import time
 import unittest
 from contextlib import closing
+from datetime import datetime, timezone
 from http.client import HTTPConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from backend import owner_site
+from backend import owner_site, receipt_runtime
 
 
 class OwnerSiteTest(unittest.TestCase):
@@ -18,12 +24,15 @@ class OwnerSiteTest(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
+        self.start_site()
+        self.addCleanup(self.stop)
+        self.password = "test-only passphrase"
+
+    def start_site(self):
         self.server = owner_site.make_server(0, self.folder)
         self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.03}, daemon=True)
         self.thread.start()
-        self.addCleanup(self.stop)
         self.origin = self.server.site.origin
-        self.password = "test-only passphrase"
 
     def stop(self):
         self.server.shutdown()
@@ -80,6 +89,112 @@ class OwnerSiteTest(unittest.TestCase):
         self.assertNotIn("Demo garage", self.request("GET", "/api/export?vehicle_id=1", cookie=b)[1])
         self.assertNotIn("Second owner", str(self.request("GET", "/api/vehicles", cookie=a)[1]))
         self.assertEqual(self.request("POST", "/api/demo", {}, b, origin="https://other.example")[0], 403)
+
+    def test_v08_two_owners_during_one_receipt_runtime_outage(self):
+        """Exercise the public account workflow in one shared, controlled outage."""
+        owners = ("v08-alder", "v08-birch")
+        names = ("Alder sedan", "Birch wagon")
+        cookies = [self.register(owner) for owner in owners]
+        selected = []
+        expected = [[], []]
+        events = []
+
+        def stamp():
+            return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+        def save(i, phase, item, cents, mileage):
+            provider = f"{names[i]} {phase} workshop"
+            record = dict(vehicle_id=selected[i], service_date="2025-10-01" if phase == "baseline" else "2025-11-01",
+                          service_item=item, category="Maintenance", mileage=mileage, cost=f"{cents // 100}.{cents % 100:02d}",
+                          provider=provider, notes="", owner_confirmed=True)
+            status, result, _ = self.request("POST", "/api/records", record, cookies[i])
+            self.assertEqual(status, 201)
+            row = dict(id=result["id"], vehicle_id=selected[i], service_date=record["service_date"],
+                       service_item=item, category="Maintenance", mileage=mileage, cost_cents=cents, provider=provider)
+            expected[i].append(row)
+            events.append(dict(utc=stamp(), action="confirmed_save", phase=phase, owner=owners[i], http=status, row=row))
+
+        def snapshot(stage):
+            ledgers = []
+            summary = []
+            for i, owner in enumerate(owners):
+                cookie = cookies[i]
+                self.assertEqual(self.request("GET", "/api/auth/session", cookie=cookie)[:2], (200, {"username": owner}))
+                status, vehicles, _ = self.request("GET", "/api/vehicles", cookie=cookie)
+                self.assertEqual(status, 200)
+                self.assertEqual([(v["id"], v["name"]) for v in vehicles], [(selected[i], names[i])])
+                status, dash, _ = self.request("GET", f"/api/dashboard?vehicle_id={selected[i]}", cookie=cookie)
+                self.assertEqual(status, 200)
+                self.assertEqual(dash["vehicle"]["name"], names[i])
+                rows = sorted(dash["records"], key=lambda r: r["id"])
+                self.assertEqual(len(rows), len(expected[i]))
+                for row, target in zip(rows, expected[i]):
+                    self.assertEqual({key: row[key] for key in target}, target)
+                self.assertEqual(dash["total_cents"], sum(row["cost_cents"] for row in expected[i]))
+                ledgers.append((vehicles, dash))
+                summary.append(dict(owner=owner, vehicles=[v["name"] for v in vehicles],
+                                    vehicle_id=selected[i], rows=[r["id"] for r in rows],
+                                    providers=[r["provider"] for r in rows], total_cents=dash["total_cents"]))
+            events.append(dict(utc=stamp(), action="read_both", stage=stage, ledgers=summary))
+            return ledgers
+
+        def fail_drafts():
+            for i, owner in enumerate(owners):
+                status, result, _ = self.request("POST", "/api/receipt-draft",
+                    {"vehicle_id": selected[i], "receipt_text": f"Test receipt for {names[i]}."}, cookies[i])
+                self.assertEqual((status, result["status"], result["reason"], result["proposal"]),
+                                 (503, "unavailable", "runtime_unavailable", None))
+                events.append(dict(utc=stamp(), action="draft", owner=owner, http=status,
+                                   reason=result["reason"], proposal=result["proposal"]))
+
+        for i, name in enumerate(names):
+            status, vehicle, _ = self.request("POST", "/api/vehicles", {"name": name, "mileage": 15000}, cookies[i])
+            self.assertEqual(status, 201)
+            selected.append(vehicle["id"])
+            save(i, "baseline", "Inspection", (2000, 3500)[i], 12000)
+        self.assertEqual(selected, [1, 1])
+        before = snapshot("before_outage")
+
+        # Reserve an unused loopback TCP port without listening. The real adapter
+        # receives a connection refusal throughout this window, on both accounts.
+        with socket.socket() as offline:
+            offline.bind(("127.0.0.1", 0))
+            with patch.object(receipt_runtime, "RUNTIME_PORT", offline.getsockname()[1]), patch.dict(
+                    os.environ, {"CARCARE_OLLAMA_MODEL": receipt_runtime.PINNED_MODEL}):
+                started = stamp()
+                fail_drafts()
+                self.assertEqual(snapshot("failed_drafts"), before)
+                save(0, "outage", "Oil change", 6000, 15100)
+                after_a = snapshot("after_alder_save")
+                self.assertEqual(after_a[1], before[1])
+                save(1, "outage", "Tire rotation", 9000, 15200)
+                after_b = snapshot("after_birch_save")
+                self.assertEqual(after_b[0], after_a[0])
+                fail_drafts()
+                self.assertEqual(snapshot("end_of_outage"), after_b)
+                ended = stamp()
+
+        # New application instance and fresh sign-ins, reading the same ledger files.
+        self.stop()
+        self.start_site()
+        for i, owner in enumerate(owners):
+            status, _, headers = self.request("POST", "/api/auth/login", {"username": owner, "password": self.password})
+            self.assertEqual(status, 200)
+            cookies[i] = headers["Set-Cookie"].split(";")[0]
+        self.assertEqual(snapshot("after_restart_and_new_sign_ins"), after_b)
+
+        destination = os.environ.get("CARCARE_V08_EVIDENCE")
+        if destination:
+            backend = Path(owner_site.__file__).parent
+            sources = ["owner_site.py", "app.py", "receipt_runtime.py", "function_f22.py"]
+            artifact = dict(case="V08", requirement=289490, test_case=319974, result="PASS",
+                            utc_outage_start=started, utc_outage_end=ended,
+                            fault="Configured receipt runtime on one reserved non-listening loopback TCP endpoint",
+                            scope="Two synthetic authenticated local owners, one shared injected outage",
+                            os=platform.system(), python=platform.python_version(),
+                            backend_sha256={f: hashlib.sha256((backend / f).read_bytes()).hexdigest() for f in sources},
+                            events=events)
+            Path(destination).write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
 
     def test_owner_scoped_manual_and_question_with_colliding_vehicle_ids(self):
         owner_a, owner_b = self.register("manual-a"), self.register("manual-b")

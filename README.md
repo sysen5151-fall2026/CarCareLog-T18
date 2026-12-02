@@ -182,5 +182,6 @@ The service provider gives receipts to the owner outside the application. There 
 - [Receipt runtime tests](CarCareLog/tests/test_receipt_runtime.py), [draft check tests](CarCareLog/tests/test_receipt_review.py), [evaluation tests](CarCareLog/tests/test_receipt_evaluation.py), and [requirement coverage](CarCareLog/docs/MVP_SCOPE.md)
 - [Chapter 10 simulation evidence](docs/modeling-and-simulation.md) and [historical Milestone 2 demo](docs/DEMO_RELEASE.md)
 - [Calendar file and alarm verification](docs/evidence/local-calendar-export.md) and [seven-day core-read measurement procedure](docs/verification/seven-day-core-availability.md)
+- [V08: separate owner ledgers during a shared local AI outage](docs/evidence/v08-two-owner-outage.md)
 
 From `CarCareLog/`, run `py -3 -m unittest discover -s tests -v` on Windows or `python3 -m unittest discover -s tests -v` on macOS or Linux. The tests use temporary databases and a loopback stand-in for the model runtime. They check the application's handling of drafts, failures, and timeouts. Model accuracy and latency come from the evaluation tool, not from the unit tests.

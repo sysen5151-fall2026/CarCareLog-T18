@@ -44,6 +44,8 @@ The owner decides whether records must be exported or retained under the applica
 
 The [T18 verification suite, entity 319943](https://cloud.innoslate.com/cornell/p/746/database/entity/319943) holds cases V01–V08. V01 is entity 319944. V02–V08 are entities 319968–319974, in order. Use the case relationships and each recorded disposition alongside the [protocol](verification/chapter14-protocol.md) and [results](verification/chapter14-results.json).
 
+The [December 2 V08 follow-up](evidence/v08-two-owner-outage.md) verifies two authenticated local owners' reads and confirmed writes in the same injected AI outage. Its [timestamped observations](evidence/v08-two-owner-outage.json) supplement the original selected-vehicle measurements.
+
 ### Receipt review and history update
 
 The updated local model produced 20 drafts for the 20 clean synthetic receipt photos. Across the six labeled fields, 119 of 120 matched and 19 of 20 receipts matched in full. One category error was flagged for review. The first draft took 30.324 seconds, with a 21.494-second warm median and 25.419-second warm p95. No request timed out. The labels grade the six main fields. Additional service suggestions and first-time owner performance require separate evidence. [Measured results](evidence/receipt-upgrade-image-benchmark.json).
