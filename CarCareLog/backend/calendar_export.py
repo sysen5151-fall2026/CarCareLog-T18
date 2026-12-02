@@ -25,9 +25,10 @@ def fold(line):
 
 def reminder_event(db, vehicle, rule, *, today=None):
     today = today or date.today()
-    if not rule["due_date"]:
-        raise ValueError("A calendar event needs a due date calculated from a confirmed service and month interval.")
-    due = date.fromisoformat(rule["due_date"])
+    event_date = rule["due_date"] or rule.get("estimated_date")
+    if not event_date:
+        raise ValueError("A calendar event needs a future due date or a supported mileage estimate.")
+    due = date.fromisoformat(event_date)
     if due <= today or rule["status"] == "Due / overdue":
         raise ValueError("Service is already due. Review the reminder in CarCareLog.")
 
@@ -38,9 +39,14 @@ def reminder_event(db, vehicle, rule, *, today=None):
                   VALUES(?, lower(hex(randomblob(16))))""", (rule["id"],))
     identity = db.execute("SELECT uid FROM calendar_reminder_ids WHERE rule_id=?", (rule["id"],)).fetchone()[0]
     day = due.strftime("%Y%m%d")
-    title = calendar_text(f'{rule["service_item"]} — {vehicle["name"]}')
+    estimated = not rule["due_date"]
+    prefix = "Estimated mileage reminder: " if estimated else ""
+    title = calendar_text(f'{prefix}{rule["service_item"]} — {vehicle["name"]}')
     description = "Review this maintenance interval in CarCareLog."
-    if rule["due_mileage"] is not None:
+    if estimated:
+        description += (f' Estimated from confirmed history at {rule["average_km_per_day"]} km/day.'
+                        f' Check the actual odometer against {rule["due_mileage"]:,} km.')
+    elif rule["due_mileage"] is not None:
         description += f' Service is due earlier if the odometer reaches {rule["due_mileage"]:,} km first.'
     # Floating 09:00 follows the recipient's calendar time zone. For a next-day event,
     # use its start time so the calendar does not receive a potentially elapsed alert.

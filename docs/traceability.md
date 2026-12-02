@@ -1,6 +1,8 @@
 # Model requirement to implementation traceability
 
-UC.2 and SR07–SR08 use F.2.2.4 to calculate due mileage and dates from confirmed maintenance. The [calendar export](../CarCareLog/backend/calendar_export.py) consumes the calculated future date unchanged and adds a calendar event and alert at the owner's request. The [export checks](evidence/local-calendar-export.md) establish file and alarm contents. Phone import and notification delivery depend on the selected calendar. For V07, a [separate seven-day monitor](verification/seven-day-core-availability.md) can collect real core-read observations over the specified window.
+UC.2 and SR07–SR08 use F.2.2.4 to calculate due mileage and dates from confirmed maintenance. The [calendar export](../CarCareLog/backend/calendar_export.py) uses the service due date, or the explicitly labeled historical estimate for a mileage-only rule and adds a calendar event and alert at the owner's request. The [export checks](evidence/local-calendar-export.md) establish file and alarm contents. Phone import and notification delivery depend on the selected calendar. For V07, a [separate seven-day monitor](verification/seven-day-core-availability.md) can collect real core-read observations over the specified window.
+
+The December 2 UC.2 update stores vehicle year, model and oil specification in C.3. Each vehicle/service can store independent owner-sourced Normal and Severe intervals. F.2.2.4 derives a planning date from confirmed history. A forecast never updates the odometer. The four regression cases and measured example are recorded in [maintenance planning verification](evidence/maintenance-planning.md).
 
 Revision: Lab 13 update, December 2026 (TA4 baseline 3 November 2026). Code root: `CarCareLog/`. Native model snapshot: consolidated T18, 31 October 2026. Requirement numbers are document-scoped; native IDs disambiguate them.
 

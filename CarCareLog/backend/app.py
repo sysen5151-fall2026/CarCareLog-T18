@@ -67,6 +67,17 @@ def init_db(path=None):
         );
         CREATE INDEX IF NOT EXISTS records_by_receipt
             ON records(vehicle_id, service_date, cost_cents);
+        CREATE TABLE IF NOT EXISTS vehicle_profiles (
+            vehicle_id INTEGER PRIMARY KEY REFERENCES vehicles(id) ON DELETE CASCADE,
+            model_year INTEGER, model TEXT NOT NULL DEFAULT '', oil_spec TEXT NOT NULL DEFAULT '',
+            reading_km INTEGER, reading_date TEXT
+        );
+        CREATE TABLE IF NOT EXISTS interval_presets (
+            rule_id INTEGER NOT NULL REFERENCES reminders(id) ON DELETE CASCADE,
+            duty TEXT NOT NULL CHECK(duty IN ('Normal','Severe')),
+            interval_km INTEGER NOT NULL, interval_months INTEGER NOT NULL, reference TEXT NOT NULL,
+            PRIMARY KEY(rule_id,duty)
+        );
         CREATE TABLE IF NOT EXISTS record_additional_services (
             record_id INTEGER NOT NULL REFERENCES records(id) ON DELETE CASCADE,
             position INTEGER NOT NULL, service_item TEXT NOT NULL,
@@ -128,10 +139,28 @@ def record_fields(body):
 
 
 def vehicle(db, vehicle_id):
-    row = db.execute("SELECT * FROM vehicles WHERE id=?", (vehicle_id,)).fetchone()
+    row = db.execute("""SELECT v.*, p.model_year, p.model, p.oil_spec, p.reading_km, p.reading_date
+                        FROM vehicles v LEFT JOIN vehicle_profiles p ON p.vehicle_id=v.id
+                        WHERE v.id=?""", (vehicle_id,)).fetchone()
     if row is None:
         raise LookupError("Vehicle not found.")
     return dict(row)
+
+
+def save_profile(db, body, car_id, mileage, *, reading_changed):
+    existing = vehicle(db, car_id)
+    profile = {**existing, **body}
+    year = None if profile.get("model_year") in ("", None) else integer(
+        profile, "model_year", minimum=1886, maximum=date.today().year + 2)
+    model = text_field({"model": profile.get("model") or ""}, "model", required=False, limit=100)
+    oil = text_field({"oil_spec": profile.get("oil_spec") or ""}, "oil_spec", required=False, limit=160)
+    confirmed = reading_changed or body.get("confirm_reading") is True
+    db.execute("""INSERT INTO vehicle_profiles(vehicle_id,model_year,model,oil_spec,reading_km,reading_date)
+                  VALUES(?,?,?,?,?,?) ON CONFLICT(vehicle_id) DO UPDATE SET
+                  model_year=excluded.model_year,model=excluded.model,oil_spec=excluded.oil_spec,
+                  reading_km=excluded.reading_km,reading_date=excluded.reading_date""",
+               (car_id, year, model, oil, mileage if confirmed else existing["reading_km"],
+                date.today().isoformat() if confirmed else existing["reading_date"]))
 
 
 def all_records(db, vehicle_id):
@@ -157,6 +186,10 @@ def dashboard_inputs(db, vehicle_id):
     records = all_records(db, vehicle_id)
     rules = [dict(r) for r in db.execute(
         "SELECT * FROM reminders WHERE vehicle_id=? ORDER BY service_item", (vehicle_id,))]
+    by_id = {r["id"]: r for r in rules}
+    for preset in db.execute("""SELECT p.* FROM interval_presets p JOIN reminders r ON r.id=p.rule_id
+                                WHERE r.vehicle_id=? ORDER BY p.duty""", (vehicle_id,)):
+        by_id[preset["rule_id"]].setdefault("presets", {})[preset["duty"]] = dict(preset)
     return car, records, rules
 
 
@@ -364,6 +397,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self.command == "POST":
                     car_id = db.execute("INSERT INTO vehicles(name,mileage) VALUES(?,?)",
                                         (text_field(body, "name", limit=120), integer(body, "mileage"))).lastrowid
+                    save_profile(db, body, car_id, integer(body, "mileage"), reading_changed=True)
                     db.commit()
                     return self.reply(vehicle(db, car_id), 201)
             if path == "/api/demo" and self.command == "POST":
@@ -373,12 +407,13 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(r"/api/vehicles/(\d+)", path)
             if match and self.command == "PUT":
                 car_id = int(match[1])
-                vehicle(db, car_id)
+                original = vehicle(db, car_id)
                 mileage = integer(body, "mileage")
                 highest = db.execute("SELECT coalesce(max(mileage),0) FROM records WHERE vehicle_id=?", (car_id,)).fetchone()[0]
                 if mileage < highest:
                     raise ValueError("Current mileage cannot be below a recorded service mileage.")
                 db.execute("UPDATE vehicles SET name=?,mileage=? WHERE id=?", (text_field(body, "name", limit=120), mileage, car_id))
+                save_profile(db, body, car_id, mileage, reading_changed=(mileage != original["mileage"]))
                 db.commit()
                 return self.reply(vehicle(db, car_id))
             if path in ("/api/dashboard", "/api/export", "/api/answer") and self.command == "GET":
@@ -448,7 +483,7 @@ class Handler(BaseHTTPRequestHandler):
                 event = reminder_event(db, summary["vehicle"], rule)
                 db.commit()
                 return self.reply(event, content_type="text/calendar; charset=utf-8",
-                                  filename=f"carcare-reminder-{rule_id}-{rule['due_date']}.ics")
+                                  filename=f"carcare-reminder-{rule_id}-{rule['due_date'] or rule['estimated_date']}.ics")
             if path == "/api/reminders" and self.command == "POST":
                 car_id = integer(body, "vehicle_id", minimum=1)
                 vehicle(db, car_id)
@@ -457,8 +492,18 @@ class Handler(BaseHTTPRequestHandler):
                 months = integer(body, "interval_months", maximum=120)
                 if service not in SERVICES or not (km or months):
                     raise ValueError("Select a service and enter at least one nonzero interval.")
+                duty = body.get("duty", "")
+                if duty not in ("", "Normal", "Severe"):
+                    raise ValueError("Choose Custom, Normal or Severe.")
+                reference = text_field(body, "reference", limit=300)
                 db.execute("INSERT INTO reminders(vehicle_id,service_item,interval_km,interval_months,reference) VALUES(?,?,?,?,?) ON CONFLICT(vehicle_id,service_item) DO UPDATE SET interval_km=excluded.interval_km,interval_months=excluded.interval_months,reference=excluded.reference",
-                           (car_id, service, km, months, text_field(body, "reference", limit=300)))
+                           (car_id, service, km, months, reference))
+                if duty:
+                    db.execute("""INSERT INTO interval_presets(rule_id,duty,interval_km,interval_months,reference)
+                                  SELECT id,?,?,?,? FROM reminders WHERE vehicle_id=? AND service_item=?
+                                  ON CONFLICT(rule_id,duty) DO UPDATE SET interval_km=excluded.interval_km,
+                                  interval_months=excluded.interval_months,reference=excluded.reference""",
+                               (duty, km, months, reference, car_id, service))
                 db.commit()
                 return self.reply({"ok": True})
             match = re.fullmatch(r"/api/reminders/(\d+)", path)

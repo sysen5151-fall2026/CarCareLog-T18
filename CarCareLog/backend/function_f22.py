@@ -11,7 +11,7 @@ import calendar
 import hashlib
 import json
 import re
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 # SR08 baseline distance is 500 international miles; records use kilometres.
@@ -344,6 +344,39 @@ def add_months(day, months):
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
 
 
+def driving_history(records, vehicle, as_of):
+    """Return a measured distance/span and the date of the latest known odometer."""
+    readings = {}
+    for record in records:
+        day = date.fromisoformat(record["service_date"])
+        if day <= as_of:
+            readings[day] = max(readings.get(day, 0), record["mileage"])
+    ordered = sorted(readings.items())
+    if len(ordered) < 2 or any(a[1] > b[1] for a, b in zip(ordered, ordered[1:])):
+        return None
+    start, first = ordered[0]
+    end, last = ordered[-1]
+    if last <= first:
+        return None
+    anchor, km = end, last
+    if vehicle.get("reading_date") and vehicle.get("reading_km") == vehicle["mileage"]:
+        confirmed = date.fromisoformat(vehicle["reading_date"])
+        if end <= confirmed <= as_of and vehicle["mileage"] >= last:
+            anchor, km = confirmed, vehicle["mileage"]
+    return (last - first, (end - start).days, anchor, km)
+
+
+def mileage_calendar_date(history, due_km, as_of):
+    if history is None:
+        return None
+    distance, span, anchor, km = history
+    days = ((due_km - km) * span + distance - 1) // distance
+    if not 0 < days < (date.max - anchor).days:
+        return None
+    estimated = anchor + timedelta(days=days)
+    return estimated.isoformat() if estimated > as_of else None
+
+
 def calculate_maintenance_summary_and_reminders(authorized_records,
                                                referenced_maintenance_interval_rules, *,
                                                vehicle_context, as_of):
@@ -355,6 +388,7 @@ def calculate_maintenance_summary_and_reminders(authorized_records,
     Unconfirmed AI proposals are not accepted as a record source.
     """
     records = list(authorized_records)
+    history = driving_history(records, vehicle_context, as_of)
     months, reminders = {}, []
     for row in records:
         key = row["service_date"][:7]
@@ -362,7 +396,8 @@ def calculate_maintenance_summary_and_reminders(authorized_records,
     for rule in referenced_maintenance_interval_rules:
         item = dict(rule)
         matching = [r for r in records if rule["service_item"] in r.get("service_items", [r["service_item"]])]
-        item.update(status="Needs service history", due_date=None, due_mileage=None, record_id=None)
+        item.update(status="Needs service history", due_date=None, due_mileage=None, record_id=None,
+                    estimated_date=None, average_km_per_day=None)
         if matching:
             last = matching[0]
             due_date = add_months(date.fromisoformat(last["service_date"]), rule["interval_months"]) if rule["interval_months"] else None
@@ -376,6 +411,10 @@ def calculate_maintenance_summary_and_reminders(authorized_records,
                 status = "Upcoming"
             item.update(status=status, due_date=due_date.isoformat() if due_date else None,
                         due_mileage=due_km, record_id=last["id"])
+            if due_km is not None and due_date is None and status != "Due / overdue":
+                item["estimated_date"] = mileage_calendar_date(history, due_km, as_of)
+                if history:
+                    item["average_km_per_day"] = round(history[0] / history[1], 2)
         reminders.append(item)
     return {"vehicle": vehicle_context, "records": records, "reminders": reminders,
             "total_cents": sum(r["cost_cents"] for r in records),

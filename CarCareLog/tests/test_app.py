@@ -68,6 +68,75 @@ class AppTests(unittest.TestCase):
         return self.call("/api/reminders", "POST", dict(vehicle_id=car, service_item=service,
                          interval_km=km, interval_months=months, reference="Test owner's manual, p. 12"))
 
+    def test_mileage_calendar_uses_confirmed_rate_and_preserves_odometer(self):
+        day = date.today()
+        car = self.car(mileage=11000)
+        self.record(car, service_date=(day-timedelta(days=20)).isoformat(), mileage=10000)
+        self.record(car, service_date=(day-timedelta(days=10)).isoformat(), mileage=10500, service_item="Battery")
+        self.rule(car, km=1250, months=0)
+        data = self.dashboard(car)
+        rule = data["reminders"][0]
+        self.assertEqual((data["vehicle"]["mileage"], rule["due_mileage"], rule["average_km_per_day"]),
+                         (11000, 11250, 50.0))
+        self.assertIsNone(rule["due_date"])
+        expected = day + timedelta(days=5)
+        self.assertEqual(rule["estimated_date"], expected.isoformat())
+        code, event = self.call(f"/api/reminders/{rule['id']}/calendar.ics")
+        self.assertEqual(code, 200)
+        self.assertIn(f"DTSTART:{expected:%Y%m%d}T090000".encode(), event)
+        self.assertIn(b"Estimated mileage reminder", event)
+        self.assertIn(b"TRIGGER:-P1D", event)
+        self.assertEqual(self.dashboard(car)["vehicle"]["mileage"], 11000)
+        self.call(f"/api/vehicles/{car}", "PUT", dict(name="Test car", mileage=11250))
+        self.assertEqual(self.call(f"/api/reminders/{rule['id']}/calendar.ics")[0], 400)
+
+    def test_unusable_driving_history_suppresses_estimate(self):
+        from backend.function_f22 import driving_history, mileage_calendar_date
+        day = date(2026, 12, 2)
+        vehicle = {"mileage": 11000}
+        def record(offset, km):
+            return dict(service_date=(day-timedelta(days=offset)).isoformat(), mileage=km)
+        for samples in ([], [record(2,20)], [record(2,20),record(2,30)],
+                        [record(2,20),record(1,20)], [record(2,30),record(1,20)]):
+            self.assertIsNone(driving_history(samples, vehicle, day))
+        history = driving_history([record(10,100),record(5,200)], vehicle, day)
+        self.assertIsNone(mileage_calendar_date(history, 250, day))
+        self.assertIsNone(mileage_calendar_date(history, 10**12, day))
+        self.assertEqual(mileage_calendar_date(history, 401, day), (day+timedelta(days=6)).isoformat())
+
+    def test_profile_legacy_update_validation_and_vehicle_isolation(self):
+        car = self.car()
+        other = self.car("Other")
+        endpoint = f"/api/vehicles/{car}"
+        base = dict(name="Test car", mileage=12000)
+        status, result = self.call(endpoint, "PUT", dict(**base, model_year=2019, model="540i",
+                                                        oil_spec="Test manual grade"))
+        self.assertEqual(status, 200)
+        self.assertEqual(result["model_year"], 2019)
+        self.call(endpoint, "PUT", base)
+        self.assertEqual(self.dashboard(car)["vehicle"]["oil_spec"], "Test manual grade")
+        self.assertFalse(self.dashboard(other)["vehicle"]["oil_spec"])
+        self.assertEqual(self.call(endpoint, "PUT", dict(**base, model_year="invalid"))[0], 400)
+        self.assertEqual(self.dashboard(car)["vehicle"]["model"], "540i")
+
+    def test_normal_and_severe_presets_persist_independently(self):
+        car = self.car()
+        other = self.car("Other")
+        endpoint = "/api/reminders"
+        def save(duty, km, months):
+            return self.call(endpoint, "POST", dict(vehicle_id=car, service_item="Oil change", duty=duty,
+                             interval_km=km, interval_months=months, reference="Example manual "+duty))[0]
+        self.assertEqual(save("Normal",10000,12), 200)
+        self.assertEqual(save("Severe",5000,6), 200)
+        app.init_db()
+        rule = self.dashboard(car)["reminders"][0]
+        self.assertEqual((rule["interval_km"],rule["presets"]["Normal"]["interval_km"]), (5000,10000))
+        self.assertEqual(save("Normal",10000,12), 200)
+        restored = self.dashboard(car)["reminders"][0]
+        self.assertEqual((restored["interval_km"],restored["presets"]["Severe"]["interval_months"]), (10000,6))
+        self.assertEqual(save("invalid",3000,3),400)
+        self.assertEqual(self.dashboard(other)["reminders"],[])
+
     def test_record_lifecycle_and_exact_costs(self):
         car = self.car()
         _, row = self.record(car, cost="0.10")

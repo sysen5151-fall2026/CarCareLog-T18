@@ -42,15 +42,21 @@ function renderReminder(rule) {
   const dates = [];
   if (rule.due_mileage !== null) dates.push(`Due at ${rule.due_mileage.toLocaleString()} km`);
   if (rule.due_date) dates.push(`Due ${rule.due_date}`);
+  if (rule.estimated_date) dates.push(`Estimated calendar date ${rule.estimated_date} at ${rule.average_km_per_day} km/day`);
   if (rule.record_id) dates.push(`Based on record #${rule.record_id}`);
+  const savedDuty = Object.entries(rule.presets || {}).filter(([, p]) =>
+    p.interval_km === rule.interval_km && p.interval_months === rule.interval_months && p.reference === rule.reference);
+  if (savedDuty.length) dates.push(`Matches ${savedDuty.map(([name]) => name).join(' / ')} preset`);
   const details = dates.join(' · ') || 'Add a matching service record to calculate the next due date.';
-  const exportAction = rule.due_date && !due
-    ? `<button class="link-button" data-calendar="${rule.id}">Save to calendar (.ics)</button>`
+  const exportAction = (rule.due_date || rule.estimated_date) && !due
+    ? `<button class="link-button" data-calendar="${rule.id}">${rule.estimated_date ? 'Export estimated date' : 'Save to calendar'} (.ics)</button>`
     : '';
+  const estimateHelp = rule.due_mileage && !rule.due_date && !rule.estimated_date && !due
+    ? '<p class="reference">For a future calendar estimate, add two dated service readings showing mileage growth and confirm your current odometer in Update vehicle.</p>' : '';
   return `<div class="reminder"><div class="reminder-head">
       <strong>${escapeHtml(rule.service_item)}</strong>
       <span class="badge ${due ? 'due' : rule.status === 'Upcoming' ? 'upcoming' : ''}">${escapeHtml(rule.status)}</span></div>
-    <p>${escapeHtml(details)}</p><p class="reference">${escapeHtml(rule.reference)}</p><div class="actions">
+    <p>${escapeHtml(details)}</p><p class="reference">${escapeHtml(rule.reference)}</p>${estimateHelp}<div class="actions">
       ${exportAction}<button class="link-button" data-edit-reminder="${rule.id}">Edit interval</button>
       <button class="link-button" data-delete-reminder="${rule.id}">Remove interval</button></div></div>`;
 }
@@ -71,6 +77,8 @@ function render() {
   window.carManual?.refresh(currentId);
   window.resetGroundedQuestions?.();
   $('mileage-stat').textContent = data.vehicle.mileage.toLocaleString() + ' km';
+  $('vehicle-profile').textContent = [data.vehicle.model_year, data.vehicle.model,
+    data.vehicle.oil_spec && `Oil: ${data.vehicle.oil_spec}`].filter(Boolean).join(' · ');
   $('cost-stat').textContent = money(data.total_cents);
   $('count-stat').textContent = data.records.length;
   $('due-stat').textContent = data.reminders.filter(r => r.status === 'Due / overdue').length;
@@ -95,6 +103,7 @@ function editVehicle(car) {
   form.elements.id.value = car?.id ?? '';
   form.elements.name.value = car?.name ?? '';
   form.elements.mileage.value = car?.mileage ?? '';
+  for (const field of ['model_year','model','oil_spec']) form.elements[field].value = car?.[field] ?? '';
   $('vehicle-title').textContent = car ? 'Update vehicle' : 'Add vehicle';
   openDialog('vehicle-dialog');
 }
@@ -119,9 +128,24 @@ function editRecord(record) {
 }
 function editReminder(rule) {
   const form = $('reminder-form'); form.reset();
-  if (rule) for (const field of ['service_item','interval_km','interval_months','reference']) form.elements[field].value = rule[field];
+  if (rule) form.elements.service_item.value = rule.service_item;
+  loadPreset();
   openDialog('reminder-dialog');
 }
+function loadPreset() {
+  const fields = $('reminder-form').elements;
+  const rule = data.reminders.find(item => item.service_item === fields.service_item.value);
+  const duty = fields.duty.value;
+  const values = duty ? rule?.presets?.[duty] : rule;
+  fields.interval_km.value = values?.interval_km ?? 0;
+  fields.interval_months.value = values?.interval_months ?? 0;
+  fields.reference.value = values?.reference ?? '';
+  $('preset-help').textContent = duty ? (values ? 'Saved preset loaded. Save to apply it to this vehicle.' :
+    'Enter the interval and source from this vehicle’s manual. Save to store and apply this preset.') :
+    'Use 0 to disable either interval. Saving applies the displayed values.';
+}
+$('reminder-form').elements.service_item.onchange = loadPreset;
+$('reminder-form').elements.duty.onchange = loadPreset;
 // Receipt draft (ASR 1.1.6 / 1.2.2): the local model proposes values, F.2.2.2 checks them
 // against the receipt text, and the owner reviews every field before Confirm & save.
 const draftFields = ['service_date', 'mileage', 'service_item', 'category', 'cost', 'provider'];
@@ -352,6 +376,7 @@ function bindForm(id, submit) {
   });
 }
 bindForm('vehicle-form', async body => {
+  body.confirm_reading = $('vehicle-form').elements.confirm_reading.checked;
   const car = await api(body.id ? `/api/vehicles/${body.id}` : '/api/vehicles', body.id ? 'PUT' : 'POST', body);
   await reload(car.id); message('Vehicle saved.');
 });
