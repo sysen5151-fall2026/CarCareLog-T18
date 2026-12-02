@@ -172,6 +172,11 @@ The service provider gives receipts to the owner outside the application. There 
 | UC.3 Maintenance expenses | Each confirmed receipt contributes its total once to recorded spending and the monthly chart. Its category applies to the whole receipt. |
 | UC.4 Record questions | Four history lookups cover total spending, last oil change, last tire-rotation mileage and brake spending for the year. Use a source link to open its record. A mixed-service receipt without item prices is identified separately in brake-spending answers. Typed queries can also search vehicle records or quote an imported manual; weak matches are labeled and missing evidence is reported. |
 
+## Proposed future work
+
+- **Printable service history for a prospective buyer (ST07).** The owner would choose which confirmed records for one vehicle to share. Each printed row would show the record ID, service date, odometer reading, work performed and recorded cost. A buyer could follow the history service by service, and the owner could check each row against the existing vehicle CSV export (SR12).
+- **Owner-requested US recall lookup.** At the owner's request, CarCareLog would send only the model year, make and model to NHTSA. Service records would stay on the owner's computer. The results would identify recall campaigns for that model. Whether an individual vehicle still needs the repair requires a separate VIN-specific check.
+
 ## Design decisions and risks
 
 [ADR 011](docs/adr-011-receipt-runtime.md) records the original choice of SA.A and Qwen2.5. [ADR 012](docs/adr-012-local-receipt-vision.md) records the Qwen3.5 image-input increment. [ADR 013](docs/adr-013-local-owner-accounts.md) documents account sign-in and separate ledgers for a classroom computer. The [risk register](docs/risks.md) links to the native Innoslate matrix. Open items are tracked in [GitHub Issues](https://github.com/sysen5151-fall2026/CarCareLog-T18/issues).
