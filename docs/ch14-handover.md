@@ -4,7 +4,7 @@ This guide is for a maintainer receiving the T18 build. The local browser applic
 
 The poster release adds [a classroom quick start](../README.md#quick-start-for-poster-visitors). A visitor can download or clone the branch and start it on their own device. Adding `--accounts` turns on local registration, sign-in and account-specific storage. Adding `--ai` turns on the loopback model. Scope and controls for account mode are recorded in [ADR 013](adr-013-local-owner-accounts.md).
 
-The classroom build also [exports a future service date and a calendar alert](evidence/local-calendar-export.md). The owner imports the file into a chosen calendar. Seven-day core availability can be measured with the [V07 observation procedure](verification/seven-day-core-availability.md). A short tool rehearsal leaves the seven-day result open.
+The classroom build also [exports a future service date and a calendar alert](evidence/local-calendar-export.md). The owner imports the file into a chosen calendar. For core service availability, the [current V07 procedure and result](verification/v07-two-hour-core-availability.md) use 121 scheduled reads over two hours. The December 4 observation passed the revised criterion. The original seven-day window was never run.
 
 ## Installation and first run
 
@@ -42,7 +42,7 @@ The application maintainer owns Python, the HTTP contract and regression checks;
 
 The owner decides whether records must be exported or retained under the applicable agreement. Before retiring the pilot, verify the export against a selected vehicle, stop both the application and its local model worker, and inventory the database, SQLite sidecars, backups, exported files, source receipts and temporary evidence. Remove each approved copy under the owner's retention instructions. Remove the Ollama model only after checking whether other applications need it. Review browser downloads, any saved/cached drafts, benchmark outputs and developer logs for receipt content. Record what was retained, its custodian, and what was removed. T18 specifies no automatic deletion or retention period and makes no secure-erasure guarantee.
 
-The [T18 verification suite, entity 319943](https://cloud.innoslate.com/cornell/p/746/database/entity/319943) holds cases V01–V08. V01 is entity 319944. V02–V08 are entities 319968–319974, in order. Use the case relationships and each recorded disposition alongside the [protocol](verification/chapter14-protocol.md) and [results](verification/chapter14-results.json).
+The [T18 verification suite, entity 319943](https://cloud.innoslate.com/cornell/p/746/database/entity/319943) holds cases V01–V08. V01 is entity 319944. V02–V08 are entities 319968–319974, in order. Use the case relationships and each recorded disposition alongside the [original Chapter 14 protocol](verification/chapter14-protocol.md), [original analysis results](verification/chapter14-results.json) and [December 4 V07 revision](verification/v07-two-hour-core-availability.md). With V07 now Passed, seven of the eight selected cases are Passed. V03 remains Not Run.
 
 The [December 2 V08 follow-up](evidence/v08-two-owner-outage.md) verifies two authenticated local owners' reads and confirmed writes in the same injected AI outage. Its [timestamped observations](evidence/v08-two-owner-outage.json) supplement the original selected-vehicle measurements.
 

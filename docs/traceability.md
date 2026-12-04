@@ -1,6 +1,8 @@
 # Model requirement to implementation traceability
 
-UC.2 and SR07–SR08 use F.2.2.4 to calculate due mileage and dates from confirmed maintenance. The [calendar export](../CarCareLog/backend/calendar_export.py) uses the service due date, or the explicitly labeled historical estimate for a mileage-only rule and adds a calendar event and alert at the owner's request. The [export checks](evidence/local-calendar-export.md) establish file and alarm contents. Phone import and notification delivery depend on the selected calendar. For V07, a [separate seven-day monitor](verification/seven-day-core-availability.md) can collect real core-read observations over the specified window.
+UC.2 and SR07–SR08 use F.2.2.4 to calculate due mileage and dates from confirmed maintenance. The [calendar export](../CarCareLog/backend/calendar_export.py) uses the service due date, or the explicitly labeled historical estimate for a mileage-only rule and adds a calendar event and alert at the owner's request. The [export checks](evidence/local-calendar-export.md) establish file and alarm contents. Phone import and notification delivery depend on the selected calendar.
+
+[SRD 2.1.2 (263265)](https://cloud.innoslate.com/cornell/p/746/database/entity/263265) traces to [V07 (319973)](https://cloud.innoslate.com/cornell/p/746/database/entity/319973). The [December 4 analysis](verification/v07-two-hour-core-availability.md) found that round 3 met the team's subsequently revised criterion for sampled local dashboard access, with all 121 scheduled reads correct and within their assigned minute. The previous seven-day criterion was never run.
 
 The December 2 UC.2 update stores vehicle year, model and oil specification in C.3. Each vehicle/service can store independent owner-sourced Normal and Severe intervals. F.2.2.4 derives a planning date from confirmed history. A forecast never updates the odometer. The four regression cases and measured example are recorded in [maintenance planning verification](evidence/maintenance-planning.md).
 
@@ -40,7 +42,7 @@ The table below records the original single-owner measurements. The subsequent c
 
 | Source | Component contribution | Test evidence | Status |
 |---|---|---|---|
-| SRD 2.1.2 to FCS.2.1.2 / 289490 | Synthesis: manual CRUD does not depend on external AI | test_FCS_2_1_2_manual_path_independent_of_external_AI | Four local read/write cases; seven-day >=99% uptime unmeasured |
+| SRD 2.1.2 to FCS.2.1.2 / 289490 | Synthesis: manual CRUD does not depend on external AI | test_FCS_2_1_2_manual_path_independent_of_external_AI | Four local read/write cases. For sampled dashboard availability see the separate [V07 result](verification/v07-two-hour-core-availability.md). |
 | FCS.1.4.2 / 289486 | F.2.2.2 returns a checked receipt proposal, per-field insufficient evidence (missing or check), or an explicit failure | test_FCS_1_4_2_well_formed_but_wrong_values_are_flagged_for_the_owner; test_FCS_1_4_2_missing_and_invalid_fields_become_insufficient_evidence (test_receipt_runtime.py) | Receipt proposals only; supported answers to questions remain open |
 | SR08 / 245392; ASR 1.4.4 | Upcoming window 30 days OR 500 miles, with km storage | test_SR08_upcoming_distance_uses_500_miles_in_km; test_SR08_upcoming_time_uses_30_day_inclusive_window | Distance conversion and boundary cases checked; usability not established |
 

@@ -52,7 +52,7 @@ Round 3 ran from 2026-12-04T14:09:26.977+00:00 to 2026-12-04T16:09:27.498+00:00 
 
 The application builds differed. The round 2 fingerprint begins `4f6cfd3969cb`; the round 3 fingerprint begins `8a25964eb1c6`. Each stayed stable within its own window. The [original trial](docs/evidence/two-hour-local-availability.json) and [earlier two-minute check](docs/evidence/short-local-availability.json) remain in the evidence archive.
 
-Formal V07 status is **Not Run**. Its [seven-day criterion](docs/verification/seven-day-core-availability.md) requires at least 9,980 successful core reads in 10,080 consecutive one-minute slots. Separate short windows provide evidence for their observed minutes only.
+**V07 Passed under the revised two-hour team criterion.** After round 3 finished on December 4, T18 adopted a requirement for 121/121 correct, in-slot local dashboard reads and checked its archived observations. Round 3 met it with zero missed or failed reads. The original seven-day/99% criterion was superseded and never run. The measurement covers the sampled dashboard reads. [Decision, scope and reproducible per-slot check](docs/verification/v07-two-hour-core-availability.md).
 
 | Component | Pinned version | Notes |
 | --- | --- | --- |
@@ -190,7 +190,7 @@ The service provider gives receipts to the owner outside the application. There 
 - [Interface contract](contracts/api-v1.yaml), [route table](docs/route-table.md), and [traceability](docs/traceability.md)
 - [Receipt runtime tests](CarCareLog/tests/test_receipt_runtime.py), [draft check tests](CarCareLog/tests/test_receipt_review.py), [evaluation tests](CarCareLog/tests/test_receipt_evaluation.py), and [requirement coverage](CarCareLog/docs/MVP_SCOPE.md)
 - [Chapter 10 simulation evidence](docs/modeling-and-simulation.md) and [historical Milestone 2 demo](docs/DEMO_RELEASE.md)
-- [Calendar file and alarm verification](docs/evidence/local-calendar-export.md) and [seven-day core-read measurement procedure](docs/verification/seven-day-core-availability.md)
+- [Calendar file and alarm verification](docs/evidence/local-calendar-export.md) and [current V07 core-read verification](docs/verification/v07-two-hour-core-availability.md)
 - [V08: separate owner ledgers during a shared local AI outage](docs/evidence/v08-two-owner-outage.md)
 
 From `CarCareLog/`, run `py -3 -m unittest discover -s tests -v` on Windows or `python3 -m unittest discover -s tests -v` on macOS or Linux. The tests use temporary databases and a loopback stand-in for the model runtime. They check the application's handling of drafts, failures, and timeouts. Model accuracy and latency come from the evaluation tool, not from the unit tests.

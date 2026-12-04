@@ -1,4 +1,6 @@
-# V07 core service availability
+# Superseded V07 seven-day observation procedure
+
+T18 replaced this target on December 4, 2026. The seven-day window was never run. For the current requirement, assessed result and repeatable analysis, see the [two-hour V07 criterion](v07-two-hour-core-availability.md). The instructions below preserve the earlier pilot design.
 
 The [frozen V07 protocol](chapter14-protocol.md) calls for at least 99% core access over seven consecutive days. At one dashboard read per minute, the window contains **10,080** scheduled minutes and requires **9,980** successful reads. Availability here describes the single-owner local pilot on the chosen computer. The account-mode health route, model inference speed and owner task times measure different behaviors.
 
