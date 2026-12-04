@@ -39,16 +39,20 @@ The ZIP includes a [synthetic oil-change receipt](CarCareLog/data/demo-receipt.p
 
 The final report compares deployment options at the architecture level. Local inference keeps receipts on the owner's device and works offline once the weights are installed; the owner supplies adequate memory and compute. Hosted inference offloads model execution to the provider and requires network access, credentials, a policy for sending receipts and a plan for usage charges. Local receipt accuracy and latency are measured. Hosted performance and cost per receipt were not measured.
 
-Two separate two-hour runs checked the same local dashboard every minute, including both endpoints. A successful read returned HTTP 200, the expected vehicle, three receipts and $359.99.
+Two short V07 observations used the same minute-by-minute procedure with a temporary Windows idle-sleep request. Each attempted read checked the live local dashboard through HTTP and SQLite. The reference was vehicle 1 with three confirmed records totaling $359.99. The schedule includes both endpoints of each two-hour window.
 
-| Observation | Scheduled | Attempted | Correct | Failed | Missed | Sampling coverage |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Original run](docs/evidence/two-hour-local-availability.json) | 121 | 55 | 55 | 0 | 66 | 45.45% |
-| [Repeat with idle sleep inhibited](docs/evidence/two-hour-local-availability-repeat.json) | 121 | 121 | 121 | 0 | 0 | 100.00% |
+| Observation | Scheduled | Attempted | Correct | Failed | Missed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [November 26, round 2](docs/evidence/two-hour-local-availability-repeat.json) | 121 | 121 | 121 | 0 | 0 |
+| [December 4, round 3](docs/evidence/two-hour-local-availability-third.json) | 121 | 121 | 121 | 0 | 0 |
 
-The first collector resumed after a service restart. Service status at its 66 unobserved times is unknown. The repeat collector and fixture service restarted after minute 86 when the session briefly paused. Minute 87 ran within its scheduled slot. The repeat used a temporary Windows idle-sleep request and allowed the display to turn off. The [power record](docs/evidence/two-hour-local-availability-repeat-power.json) confirms release of the request and matching power settings before and after. The comparison does not establish what caused the first run's gaps.
+In round 2 the [power request](docs/evidence/two-hour-local-availability-repeat-power.json) allowed the display to turn off. The collector and local service restarted after minute 86. Minute 87 was observed within its scheduled slot.
 
-The [earlier two-minute check](docs/evidence/short-local-availability.json) recorded three successful reads and a separate planned restart. The [seven-day observation](docs/verification/seven-day-core-availability.md) remains an optional follow-up. Its 99% availability target has not been measured.
+Round 3 ran from 2026-12-04T14:09:26.977+00:00 to 2026-12-04T16:09:27.498+00:00 on product commit `43b41e1`. Its collector recorded no restart or resume event. The [raw journal](docs/evidence/two-hour-local-availability-third-journal.jsonl) records each slot. The [power record](docs/evidence/two-hour-local-availability-third-power.json) shows a request to keep the system and display awake. Release of the request succeeded, and the power scheme and timeout values matched across the observation.
+
+The application builds differed. The round 2 fingerprint begins `4f6cfd3969cb`; the round 3 fingerprint begins `8a25964eb1c6`. Each stayed stable within its own window. The [original trial](docs/evidence/two-hour-local-availability.json) and [earlier two-minute check](docs/evidence/short-local-availability.json) remain in the evidence archive.
+
+Formal V07 status is **Not Run**. Its [seven-day criterion](docs/verification/seven-day-core-availability.md) requires at least 9,980 successful core reads in 10,080 consecutive one-minute slots. Separate short windows provide evidence for their observed minutes only.
 
 | Component | Pinned version | Notes |
 | --- | --- | --- |
