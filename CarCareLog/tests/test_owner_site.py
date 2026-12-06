@@ -155,11 +155,14 @@ class OwnerSiteTest(unittest.TestCase):
         self.assertEqual(selected, [1, 1])
         before = snapshot("before_outage")
 
-        # Reserve an unused loopback TCP port without listening. The real adapter
-        # receives a connection refusal throughout this window, on both accounts.
+        # Keep the same unavailable endpoint for both owners. A connect to a
+        # non-listening port can time out instead of being refused immediately.
+        # Bound the real adapter's wait inside the owner's 5-second HTTP deadline.
+        outage_timeout = 0.5
         with socket.socket() as offline:
             offline.bind(("127.0.0.1", 0))
-            with patch.object(receipt_runtime, "RUNTIME_PORT", offline.getsockname()[1]), patch.dict(
+            with patch.multiple(receipt_runtime, RUNTIME_PORT=offline.getsockname()[1],
+                                RUNTIME_TIMEOUT=outage_timeout), patch.dict(
                     os.environ, {"CARCARE_OLLAMA_MODEL": receipt_runtime.PINNED_MODEL}):
                 started = stamp()
                 fail_drafts()
@@ -190,6 +193,7 @@ class OwnerSiteTest(unittest.TestCase):
             artifact = dict(case="V08", requirement=289490, test_case=319974, result="PASS",
                             utc_outage_start=started, utc_outage_end=ended,
                             fault="Configured receipt runtime on one reserved non-listening loopback TCP endpoint",
+                            adapter_timeout_seconds=outage_timeout,
                             scope="Two synthetic authenticated local owners, one shared injected outage",
                             os=platform.system(), python=platform.python_version(),
                             backend_sha256={f: hashlib.sha256((backend / f).read_bytes()).hexdigest() for f in sources},
@@ -277,46 +281,3 @@ class OwnerSiteTest(unittest.TestCase):
         for _ in range(10):
             self.assertTrue(self.server.site.allow_attempt("same device", "demo"))
         self.assertFalse(self.server.site.allow_attempt("same device", "demo"))
-
-
-"""One-off V08 TCP fixture diagnostic. Uses only the local loopback interface."""
-
-import json
-import platform
-import socket
-import sys
-import time
-import unittest
-
-
-class V08SocketProbe(unittest.TestCase):
-    def test_bound_and_released_loopback_port(self):
-        timeout = 1.0
-
-        def probe(phase, address):
-            start = time.monotonic()
-            outcome = {"phase": phase, "error": None, "errno": None}
-            try:
-                with socket.create_connection(address, timeout=timeout):
-                    outcome["response"] = "connected"
-            except OSError as exc:
-                outcome.update(response="exception", error=type(exc).__name__,
-                               errno=exc.errno, detail=str(exc))
-            outcome["elapsed_s"] = round(time.monotonic() - start, 3)
-            return outcome
-
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as reserved:
-            reserved.bind(("127.0.0.1", 0))
-            address = reserved.getsockname()
-            bound = probe("bound_no_listener", address)
-
-        released = probe("same_port_after_close", address)
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
-            listener.bind(("127.0.0.1", 0))
-            listener.listen(1)
-            listening = probe("listening_control", listener.getsockname())
-
-        report = {"platform": platform.platform(), "python": sys.version.split()[0],
-                  "timeout_s": timeout, "observations": [bound, released, listening]}
-        print("V08_SOCKET_PROBE " + json.dumps(report, sort_keys=True), flush=True)
-        self.assertEqual(listening["response"], "connected")
