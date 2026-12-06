@@ -155,11 +155,14 @@ class OwnerSiteTest(unittest.TestCase):
         self.assertEqual(selected, [1, 1])
         before = snapshot("before_outage")
 
-        # Reserve an unused loopback TCP port without listening. The real adapter
-        # receives a connection refusal throughout this window, on both accounts.
+        # Keep the same unavailable endpoint for both owners. A connect to a
+        # non-listening port can time out instead of being refused immediately.
+        # Bound the real adapter's wait inside the owner's 5-second HTTP deadline.
+        outage_timeout = 0.5
         with socket.socket() as offline:
             offline.bind(("127.0.0.1", 0))
-            with patch.object(receipt_runtime, "RUNTIME_PORT", offline.getsockname()[1]), patch.dict(
+            with patch.multiple(receipt_runtime, RUNTIME_PORT=offline.getsockname()[1],
+                                RUNTIME_TIMEOUT=outage_timeout), patch.dict(
                     os.environ, {"CARCARE_OLLAMA_MODEL": receipt_runtime.PINNED_MODEL}):
                 started = stamp()
                 fail_drafts()
@@ -190,6 +193,7 @@ class OwnerSiteTest(unittest.TestCase):
             artifact = dict(case="V08", requirement=289490, test_case=319974, result="PASS",
                             utc_outage_start=started, utc_outage_end=ended,
                             fault="Configured receipt runtime on one reserved non-listening loopback TCP endpoint",
+                            adapter_timeout_seconds=outage_timeout,
                             scope="Two synthetic authenticated local owners, one shared injected outage",
                             os=platform.system(), python=platform.python_version(),
                             backend_sha256={f: hashlib.sha256((backend / f).read_bytes()).hexdigest() for f in sources},
