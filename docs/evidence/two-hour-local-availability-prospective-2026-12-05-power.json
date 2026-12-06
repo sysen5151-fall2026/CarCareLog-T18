@@ -1,0 +1,31 @@
+{
+  "request": "ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED",
+  "display_required": true,
+  "before": {
+    "active_scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+    "display": {
+      "ac_seconds": 300,
+      "dc_seconds": 180
+    },
+    "standby": {
+      "ac_seconds": 300,
+      "dc_seconds": 180
+    }
+  },
+  "requested_utc": "2026-12-06T02:28:27.589435+00:00",
+  "previous_thread_flags": "0x80000000",
+  "restore_call_succeeded": true,
+  "released_utc": "2026-12-06T04:28:30.118931+00:00",
+  "after": {
+    "active_scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+    "display": {
+      "ac_seconds": 300,
+      "dc_seconds": 180
+    },
+    "standby": {
+      "ac_seconds": 300,
+      "dc_seconds": 180
+    }
+  },
+  "same_plan_and_timeouts": true
+}

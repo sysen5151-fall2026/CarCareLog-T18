@@ -4,7 +4,7 @@ This guide is for a maintainer receiving the T18 build. The local browser applic
 
 The poster release adds [a classroom quick start](../README.md#quick-start-for-poster-visitors). A visitor can download or clone the branch and start it on their own device. Adding `--accounts` turns on local registration, sign-in and account-specific storage. Adding `--ai` turns on the loopback model. Scope and controls for account mode are recorded in [ADR 013](adr-013-local-owner-accounts.md).
 
-The classroom build also [exports a future service date and a calendar alert](evidence/local-calendar-export.md). The owner imports the file into a chosen calendar. For core service availability, the [current V07 procedure and result](verification/v07-two-hour-core-availability.md) use 121 scheduled reads over two hours. The December 4 observation passed the revised criterion. The original seven-day window was never run.
+The classroom build also [exports a future service date and a calendar alert](evidence/local-calendar-export.md). The owner imports the file into a chosen calendar. For core service availability, the [current V07 procedure and result](verification/v07-two-hour-core-availability.md) use 121 scheduled reads over two hours. The December 5 prospective run recorded 120/121 correct, in-slot dashboard reads using the team criterion committed before sampling. Its disposition is **Failed**. The original seven-day window was never run.
 
 ## Installation and first run
 

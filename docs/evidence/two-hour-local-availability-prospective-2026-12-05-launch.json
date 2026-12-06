@@ -1,0 +1,15 @@
+{
+  "user_requested_evening_run": true,
+  "launch_time_utc": "2026-12-06T02:28:26.571446+00:00",
+  "criterion_commit": "64b88f6536d4d9829303941b097dfad760eb41f3",
+  "criterion_path": "docs/verification/v07-two-hour-core-availability.md",
+  "criterion_blob": "425d1d95cbbd79446c17a48a807295ef0e99ee33",
+  "criterion_sha256": "5b7618187b92b21902f0b49ca484e66f98cdbe4c67c5495c97884ee5c32e5fc6",
+  "observed_build": "64b88f6536d4d9829303941b097dfad760eb41f3",
+  "test_scope": "Local HTTP and SQLite dashboard, separate fixture; zero relation to AI uptime",
+  "expected_http": 200,
+  "expected_vehicle_id": 1,
+  "expected_records": 3,
+  "expected_total_cents": 35999,
+  "criterion": "All 121 on-time responses match the expected fixture. Missing, late, incorrect, or failed invalidates pass."
+}

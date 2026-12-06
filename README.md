@@ -39,12 +39,13 @@ The ZIP includes a [synthetic oil-change receipt](CarCareLog/data/demo-receipt.p
 
 The final report compares deployment options at the architecture level. Local inference keeps receipts on the owner's device and works offline once the weights are installed; the owner supplies adequate memory and compute. Hosted inference offloads model execution to the provider and requires network access, credentials, a policy for sending receipts and a plan for usage charges. Local receipt accuracy and latency are measured. Hosted performance and cost per receipt were not measured.
 
-Two short V07 observations used the same minute-by-minute procedure with a temporary Windows idle-sleep request. Each attempted read checked the live local dashboard through HTTP and SQLite. The reference was vehicle 1 with three confirmed records totaling $359.99. The schedule includes both endpoints of each two-hour window.
+The V07 observations below used the same minute-by-minute procedure with a temporary Windows idle-sleep request. Each attempted read checked the live local dashboard through HTTP and SQLite. The reference was vehicle 1 with three confirmed records totaling $359.99. The schedule includes both endpoints of each two-hour window.
 
 | Observation | Scheduled | Attempted | Correct | Failed | Missed |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [November 26, round 2](docs/evidence/two-hour-local-availability-repeat.json) | 121 | 121 | 121 | 0 | 0 |
 | [December 4, round 3](docs/evidence/two-hour-local-availability-third.json) | 121 | 121 | 121 | 0 | 0 |
+| [December 5, prospective](docs/evidence/two-hour-local-availability-prospective-2026-12-05.json) | 121 | 120 | 120 | 0 | 1 |
 
 In round 2 the [power request](docs/evidence/two-hour-local-availability-repeat-power.json) allowed the display to turn off. The collector and local service restarted after minute 86. Minute 87 was observed within its scheduled slot.
 
@@ -52,7 +53,7 @@ Round 3 ran from 2026-12-04T14:09:26.977+00:00 to 2026-12-04T16:09:27.498+00:00 
 
 The application builds differed. The round 2 fingerprint begins `4f6cfd3969cb`; the round 3 fingerprint begins `8a25964eb1c6`. Each stayed stable within its own window. The [original trial](docs/evidence/two-hour-local-availability.json) and [earlier two-minute check](docs/evidence/short-local-availability.json) remain in the evidence archive.
 
-**V07 Passed under the revised two-hour team criterion.** After round 3 finished on December 4, T18 adopted a requirement for 121/121 correct, in-slot local dashboard reads and checked its archived observations. Round 3 met it with zero missed or failed reads. The original seven-day/99% criterion was superseded and never run. The measurement covers the sampled dashboard reads. [Decision, scope and reproducible per-slot check](docs/verification/v07-two-hour-core-availability.md).
+**V07 prospective verification: Failed.** On December 5, 120/121 correct, in-slot dashboard reads on build `64b88f6` were recorded under the [criterion committed before launch](https://github.com/sysen5151-fall2026/CarCareLog-T18/blob/64b88f6536d4d9829303941b097dfad760eb41f3/docs/verification/v07-two-hour-core-availability.md). Round 3 was evaluated retrospectively when the team adopted the criterion on December 4. The earlier seven-day/99% verification remains **Not Run**. [Scope, raw data and per-slot check](docs/verification/v07-two-hour-core-availability.md).
 
 | Component | Pinned version | Notes |
 | --- | --- | --- |
