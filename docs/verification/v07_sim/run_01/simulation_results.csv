@@ -1,0 +1,3 @@
+name,logical_slots,real_attempts,qualified,missing,failed_or_late,sim_threshold,sim_criterion_met,elapsed_seconds
+two_hour,121,121,121,0,0,121,True,0.111
+legacy_week,10080,10080,10080,0,0,9980,True,8.486

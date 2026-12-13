@@ -1,0 +1,5 @@
+SIMULATION ONLY | source and run checksums verified.
+two_hour | 121 qualified of 121 logical slots
+Original checker | SIMULATED clock | all 121 slots meet the rule.
+legacy_week | 10080 qualified of 10080 logical slots
+Continuous logical sequences only. The historical V07 finding is unchanged.
