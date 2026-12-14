@@ -4,9 +4,11 @@ Cornell SYSEN 5151 · Team 18 · Implementation and integration
 
 CarCareLog keeps a vehicle's confirmed service history, costs, and maintenance reminders together. The primary use case is **UC.1 Manage Maintenance Records**. The owner can paste receipt text or select a JPEG/PNG photo. The local model drafts a record. The application compares text-derived values with the source text and flags image-derived values for visual review. Nothing is saved until the owner selects **Confirm & save**.
 
-## Quick start for poster visitors
+## Start the final project build
 
-1. [Download the classroom build as a ZIP](https://github.com/sysen5151-fall2026/CarCareLog-T18/archive/refs/heads/final-poster-demo.zip) and extract it. Open a terminal in the extracted folder containing `run_demo.py`. You need [Python 3.10 or later](https://www.python.org/downloads/). The core workflow uses the Python standard library. To import PDF manuals, install the pinned reader with `python -m pip install -r CarCareLog/requirements-manual-pdf.txt` using the same Python as the launcher.
+The [final project build](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/9855183cee03d6285665b0d433e3c9207b8248b8) is commit `9855183cee03d6285665b0d433e3c9207b8248b8`. It includes the [V08 outage test update](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/10) and [V07 simulation files](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/11). The [historical poster demo](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/final-poster-demo) (`final-poster-demo`, originally `eec482c`) predates both changes. The ZIP preserves the earlier README at the product commit. Use the instructions on this page for the final build.
+
+1. [Download the final project ZIP](https://github.com/sysen5151-fall2026/CarCareLog-T18/archive/9855183cee03d6285665b0d433e3c9207b8248b8.zip) and extract it. Open a terminal in the extracted folder containing `run_demo.py`. You need [Python 3.10 or later](https://www.python.org/downloads/). The core workflow uses the Python standard library. To import PDF manuals, install the pinned reader with `python -m pip install -r CarCareLog/requirements-manual-pdf.txt` using the same Python as the launcher.
 2. Start the app with the command for your computer.
 
    | Windows PowerShell | macOS or Linux terminal |
@@ -34,6 +36,20 @@ The ZIP includes a [synthetic oil-change receipt](CarCareLog/data/demo-receipt.p
 **Ask about this vehicle.** In the history panel, type a question such as “Which repair had the highest invoice?” or ask about the tire rotation interval in an imported manual. Follow the record link or inspect the quoted passage. Unsupported questions, uncertain allocations and missing sources are identified in the response.
 
 **Restore a workspace.** The standard launcher automatically snapshots SQLite while it is running. On restart it checks for damage and can restore from a verified local snapshot. See the [operator instructions and measured recovery times](docs/verification/storage-recovery.md).
+
+## Check and rerun V07-SIM
+
+From the extracted or cloned repository root (the folder containing `run_demo.py`), use Python 3.10 or later. On Windows, replace `python3` with `py -3`. The simulation starts its own local service with a temporary SQLite database. It needs only the Python standard library.
+
+```bash
+# Check the archived data and source hashes without starting a new run.
+python3 docs/verification/v07_sim/verify_sim.py docs/verification/v07_sim/run_01
+
+# Run both schedules and verify the new output.
+python3 docs/verification/v07_sim/START_HERE.py
+```
+
+Each replay writes a separate `SIM_*` directory under [docs/verification/v07_sim](docs/verification/v07_sim/README.md). The [archived run](docs/verification/v07_sim/run_01/summary.json) used source snapshot `5e4bae0` and took 8.727 seconds. It qualified 121/121 logical slots for two hours and 10,080/10,080 for the historical seven-day schedule. Each slot uses a real HTTP request. A virtual clock advances the schedule between requests, so these counts do not establish continuous uptime or recover the missing observation at minute 84 on December 5.
 
 ## Pinned versions
 
@@ -118,14 +134,28 @@ Use a fresh temporary database for each rehearsal. Keep real vehicle records off
 
 ## Reproduce on a clean machine
 
-You need Git and Python 3.10 or later. Ollama is needed only for the real-model steps.
+Use Git and Python 3.10 or later to check out the same product revision as the ZIP. Compare the output of `git rev-parse HEAD` with the full commit ID above. If you downloaded the ZIP, start at the dependency installation step in the extracted root.
 
 ```bash
-git clone --branch final-poster-demo https://github.com/sysen5151-fall2026/CarCareLog-T18.git
-cd CarCareLog-T18/CarCareLog
+git clone --no-checkout https://github.com/sysen5151-fall2026/CarCareLog-T18.git
+cd CarCareLog-T18
+git checkout --detach 9855183cee03d6285665b0d433e3c9207b8248b8
+git rev-parse HEAD
+```
+
+For the full regression suite, install the pinned PDF reader in a Python virtual environment. Run the following commands from the repository root with that environment active.
+
+```bash
+python3 -m pip install -r CarCareLog/requirements-manual-pdf.txt
+cd CarCareLog
 python3 -m unittest discover -s tests -v                # all tests, no model needed
 cd ..
 python3 CarCareLog/tools/smoke_test.py                  # primary use case end to end, stub runtime
+```
+
+Optional receipt evaluation requires a running Ollama service. Use a disposable copy for this step because the evaluator writes reports under `docs/evidence/`.
+
+```bash
 ollama pull qwen3.5:4b
 python3 CarCareLog/tools/smoke_test.py --real-model     # same walk-through with the pinned model
 python3 CarCareLog/tools/evaluate_receipts.py           # labeled-receipt evaluation report
@@ -151,7 +181,7 @@ py -3 CarCareLog/tools/compare_receipt_runtimes.py hosted --prompt-key   # type 
 py -3 CarCareLog/tools/compare_receipt_runtimes.py report
 ```
 
-The first two commands write `docs/evidence/lab13-receipt-comparison-local.json` and `-hosted.json`; `report` writes the side-by-side [`lab13-receipt-comparison.md`](docs/evidence/lab13-receipt-comparison.md) with accuracy, wrong values shown as found, latency, and the hosted token cost. The key is read without being shown or saved; `OPENAI_API_KEY` also works. Use `python3` on macOS or Linux.
+The [archived comparison status](docs/evidence/lab13-receipt-comparison-status.md) explains why the hosted results are unavailable in this build. After successful local and hosted runs on the same samples, `report` reads `docs/evidence/lab13-receipt-comparison-local.json` and `lab13-receipt-comparison-hosted.json` and writes `lab13-receipt-comparison.md` with accuracy, wrong values shown as found, latency, and the hosted token cost. The key is read without being shown or saved; `OPENAI_API_KEY` also works. Use `python3` on macOS or Linux.
 
 The checks catch values that are well formed but not on the receipt: a date or odometer reading that is not printed, a cost that is not printed next to the total (for example a subtotal), a shop name that is not printed, and miles entered without a unit. A value that is printed on the receipt but belongs to the wrong field can still pass, which is why the owner reviews every field before saving.
 
