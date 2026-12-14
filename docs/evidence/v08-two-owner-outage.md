@@ -23,4 +23,4 @@ To reproduce from `CarCareLog/`, run:
 python -m unittest discover -s tests -p test_owner_site.py -k test_v08_two_owners -v
 ```
 
-Set `CARCARE_V08_EVIDENCE` to a new output file path to capture another successful run. The test creates its own temporary account data and reserved port.
+Set `CARCARE_V08_EVIDENCE` to a new file path to capture another successful run. The test creates temporary account data and holds a non-listening loopback port throughout the outage. For this replay the receipt adapter has 0.5 seconds to connect to that port, and the owner client has 5 seconds to receive the application's response. This lets the test check the same HTTP 503, account isolation and ledger assertions whether the host refuses the connection immediately or lets the adapter time out.
