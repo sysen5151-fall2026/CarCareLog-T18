@@ -1,0 +1,5 @@
+*.py text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+run_01/** -text
+run_01/*.csv whitespace=cr-at-eol

@@ -1,0 +1,39 @@
+{
+  "mode": "SIMULATION_ONLY",
+  "real_start_utc": "2026-12-13T08:11:51.589091+00:00",
+  "source_ref": "5e4bae02f2a13f1661d4510a40ace122bcd21a7a",
+  "official_observation": false,
+  "scope": "Real loopback HTTP and disposable SQLite. Synthetic minute offsets. No uptime claim.",
+  "python": "3.12.14",
+  "system": "Linux",
+  "runner_sha256": "7a276cb9dba42553c57f87fa7a3c21c4db38d1f2ccde9b6b6d6edaa043e72570",
+  "build_before": "a63fdf93dbbef975d83de0dcf2e736461fd189b85cd0d18b67ed4d0f4dd49307",
+  "exercises": [
+    {
+      "name": "two_hour",
+      "logical_slots": 121,
+      "real_attempts": 121,
+      "qualified": 121,
+      "missing": 0,
+      "failed_or_late": 0,
+      "sim_threshold": 121,
+      "sim_criterion_met": true,
+      "elapsed_seconds": 0.111
+    },
+    {
+      "name": "legacy_week",
+      "logical_slots": 10080,
+      "real_attempts": 10080,
+      "qualified": 10080,
+      "missing": 0,
+      "failed_or_late": 0,
+      "sim_threshold": 9980,
+      "sim_criterion_met": true,
+      "elapsed_seconds": 8.486
+    }
+  ],
+  "build_after": "a63fdf93dbbef975d83de0dcf2e736461fd189b85cd0d18b67ed4d0f4dd49307",
+  "real_end_utc": "2026-12-13T08:12:00.315905+00:00",
+  "real_elapsed_seconds": 8.727,
+  "all_scheduled_probes_matched": true
+}

@@ -1,0 +1,31 @@
+{
+  "repo": "sysen5151-fall2026/CarCareLog-T18",
+  "ref": "5e4bae02f2a13f1661d4510a40ace122bcd21a7a",
+  "sha256": {
+    "CarCareLog/backend/__init__.py": "bda1990e47248676ad395fd07f09a50237fee1a0236fd5f7a4448c0ee2b44e4e",
+    "CarCareLog/backend/app.py": "f348c6bcf7996300db072efa5af58a505d0eb50a87fcb22a95f3c3de5aca1265",
+    "CarCareLog/backend/calendar_export.py": "55ee54d1a42ee4d15623dfdeb7da4d15411db62cbc7f44ba05f1646e29636955",
+    "CarCareLog/backend/function_f22.py": "f64fb7a56bd74d3f23900b903aa3a11511bd7d02508f0d445d6776563dd31686",
+    "CarCareLog/backend/history.py": "78e3779c8ebc4a8442d26fb07021ef5fa2607e6a2c925119ca08ddf1f4a1805e",
+    "CarCareLog/backend/knowledge.py": "1124919e9e65bd305ba36f346de513476b4e8d72cfaa45c145838d1500282912",
+    "CarCareLog/backend/manuals.py": "bbfc6c403e79caf36cbe747304c405fc117fd3b81baf16df13a909a1fe0fd630",
+    "CarCareLog/backend/owner_site.py": "78e7472d3726376798c1c7f9b895c9502bc16be03920d8e9722eddcb56ee7a39",
+    "CarCareLog/backend/receipt_runtime.py": "fc257dda7241ee8dba66f742286fd00b8962d4f2bb0360f74802ba68d73169c5",
+    "CarCareLog/backend/recovery.py": "8bfa8b52a3e29ff7a2499a41c6ed09a0d9b3f3fba20b35828d346887fd78c8f5",
+    "CarCareLog/frontend/account.js": "923b684461d9e154ff057f476490787ee389b9cfb4e8daa0b9df872f9fe64aa1",
+    "CarCareLog/frontend/app.js": "927070e9f53bea125d1ad8f103965b902e4b66a1b84fe62e1b6e1570a955b5a0",
+    "CarCareLog/frontend/index.html": "028b394dcf5e8d07b6d367df7234a5a984b20d45188b65edc8f214e52c644606",
+    "CarCareLog/frontend/manual.js": "6a2d82027a28a12e4f2bb1c27ece9f846f62eb6fc21952fe8a4966ef37e469bd",
+    "CarCareLog/frontend/questions.js": "810e75fda4e8b402d8517dfc4127be50595df27b4c003924b5b7c241987d4992",
+    "CarCareLog/frontend/signin.html": "fcd39e2bffdbafc56925005e672b01165d66fa2c72f8a2a2f32f699c6ca4cc08",
+    "CarCareLog/frontend/signin.js": "a1fa1fda77bed1d36cdfe083a32bdecc266216bcba105f8d1e4905b130b3a359",
+    "CarCareLog/frontend/styles.css": "18c036c62bbceab8811f4d19623f586419093e2c3a0ce459945ef8262d96e122",
+    "CarCareLog/tools/availability_study.py": "232415b0cfef51520c2573a6d0a8b450c0fe957d379fe274a15edc9b9ec28602",
+    "CarCareLog/tools/short_availability_check.py": "60514a97a3581e5ddc5eee8ef738293daa378fda7e4326e6332ec8f1a1c60bd0",
+    "CarCareLog/tools/two_hour_availability_check.py": "2679cceaa9f51bca042365a0be305859c454b92fa3c0f38e739f271faad881c6",
+    "docs/verification/check_v07_two_hour.py": "e1f2c43f91fbbb069b1e6375bdbaa3389748207e53ba0382effd9c3648173da9",
+    "docs/verification/v07-two-hour-core-availability.md": "6d9ad1a36217e0c46d640930d150a3fce8c5490c615fdf047e22ddf5fc410201",
+    "run_availability_pilot.py": "5f1039bb8c80b03cf01b2dba5f30692ed97e34dcf943edcecd2293f4534e5718",
+    "run_demo.py": "33232cb55fe53c2b02462bd44b09695f1b9d48a0e29fa6f8f5357a30555b13d0"
+  }
+}
