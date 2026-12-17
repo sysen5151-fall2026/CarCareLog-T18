@@ -9,8 +9,10 @@ from http.client import HTTPException
 
 try:
     from . import receipt_runtime
+    from .operator_events import report
 except ImportError:
     import receipt_runtime
+    from operator_events import report
 
 
 SERVICES = {
@@ -224,6 +226,7 @@ def _alternate_terms(question, model):
             return _tokens(" ".join(terms))
     except (OSError, HTTPException, KeyError, TypeError, ValueError, receipt_runtime.ReceiptRuntimeUnavailable):
         pass
+    report("ai.lookup_failed")
     return set()
 
 
