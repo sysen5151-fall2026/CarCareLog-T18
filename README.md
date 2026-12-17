@@ -6,9 +6,9 @@ CarCareLog keeps a vehicle's confirmed service history, costs, and maintenance r
 
 ## Start the final project build
 
-The [final project build](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/9855183cee03d6285665b0d433e3c9207b8248b8) is commit `9855183cee03d6285665b0d433e3c9207b8248b8`. It includes the [V08 outage test update](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/10) and [V07 simulation files](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/11). The [historical poster demo](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/final-poster-demo) (`final-poster-demo`, originally `eec482c`) predates both changes. The ZIP preserves the earlier README at the product commit. Use the instructions on this page for the final build.
+The [tested report baseline](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/9855183cee03d6285665b0d433e3c9207b8248b8) is commit `9855183cee03d6285665b0d433e3c9207b8248b8`. It includes the [V08 outage test update](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/10) and [V07 simulation files](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/11). The [historical poster demo](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/final-poster-demo) (`final-poster-demo`, originally `eec482c`) predates both changes. The ZIP preserves the earlier README at the product commit. Use the instructions on this page for the final build.
 
-1. [Download the final project ZIP](https://github.com/sysen5151-fall2026/CarCareLog-T18/archive/9855183cee03d6285665b0d433e3c9207b8248b8.zip) and extract it. Open a terminal in the extracted folder containing `run_demo.py`. You need [Python 3.10 or later](https://www.python.org/downloads/). The core workflow uses the Python standard library. To import PDF manuals, install the pinned reader with `python -m pip install -r CarCareLog/requirements-manual-pdf.txt` using the same Python as the launcher.
+1. [Download the tested report baseline ZIP](https://github.com/sysen5151-fall2026/CarCareLog-T18/archive/9855183cee03d6285665b0d433e3c9207b8248b8.zip) and extract it. Open a terminal in the extracted folder containing `run_demo.py`. You need [Python 3.10 or later](https://www.python.org/downloads/). The core workflow uses the Python standard library. To import PDF manuals, install the pinned reader with `python -m pip install -r CarCareLog/requirements-manual-pdf.txt` using the same Python as the launcher.
 2. Start the app with the command for your computer.
 
    | Windows PowerShell | macOS or Linux terminal |
@@ -69,7 +69,7 @@ Round 3 ran from 2026-12-04T14:09:26.977+00:00 to 2026-12-04T16:09:27.498+00:00 
 
 The application builds differed. The round 2 fingerprint begins `4f6cfd3969cb`; the round 3 fingerprint begins `8a25964eb1c6`. Each stayed stable within its own window. The [original trial](docs/evidence/two-hour-local-availability.json) and [earlier two-minute check](docs/evidence/short-local-availability.json) remain in the evidence archive.
 
-**V07 prospective verification: Failed.** On December 5, 120/121 correct, in-slot dashboard reads on build `64b88f6` were recorded under the [criterion committed before launch](https://github.com/sysen5151-fall2026/CarCareLog-T18/blob/64b88f6536d4d9829303941b097dfad760eb41f3/docs/verification/v07-two-hour-core-availability.md). Round 3 was evaluated retrospectively when the team adopted the criterion on December 4. The earlier seven-day/99% verification remains **Not Run**. [Scope, raw data and per-slot check](docs/verification/v07-two-hour-core-availability.md).
+**V07 prospective verification: Failed.** On December 5, 120/121 correct, in-slot dashboard reads on build `64b88f6` were recorded under the [criterion committed before launch](https://github.com/sysen5151-fall2026/CarCareLog-T18/blob/64b88f6536d4d9829303941b097dfad760eb41f3/docs/verification/v07-two-hour-core-availability.md). Round 3 was evaluated retrospectively when the team adopted the criterion on December 4. A separate HTTP 200 read at 23:29:29 EST used a restarted service and a copy of the ledger. It fell outside the window and cannot establish service at minute 84. The earlier seven-day/99% verification remains **Not Run**. [Scope, raw data and per-slot check](docs/verification/v07-two-hour-core-availability.md).
 
 | Component | Pinned version | Notes |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ The application builds differed. The round 2 fingerprint begins `4f6cfd3969cb`; 
 | Language model | `qwen3.5:4b` | Qwen3.5 4B from the [Ollama library](https://ollama.com/library/qwen3.5:4b), with image and text input. |
 | Quantization | Q4_K_M (4-bit, GGUF) | The GGUF weights start with `sha256:a9d0a3e1d8c9` and the vision projector with `sha256:e56a899b1540`. |
 | Generation settings | temperature 0, seed 18, thinking off, JSON schema output | Set in [`receipt_runtime.py`](CarCareLog/backend/receipt_runtime.py). Keep-alive 30 minutes. |
-| Request timeout | 60 seconds | Set `CARCARE_OLLAMA_TIMEOUT` to change it. |
+| Receipt drafting timeout | 60 seconds by default | Set `CARCARE_OLLAMA_TIMEOUT` to change it. The optional UC.4 [keyword lookup](CarCareLog/backend/knowledge.py) uses a separate 12-second timeout. |
 | Model license | Apache 2.0 | See the license supplied with the model. |
 
 The model tag, quantization, and digest are checked and written into every evaluation report, so a different build is easy to spot.
@@ -187,16 +187,18 @@ The checks catch values that are well formed but not on the receipt: a date or o
 
 ## OpsCon and as-built system
 
-Open [T18 Universe Context](https://cloud.innoslate.com/cornell/p/746/diagrams/asset/184237). The chart marks the four asset nodes by implementation status.
+Open [T18 Universe Context](https://cloud.innoslate.com/cornell/p/746/diagrams/asset/184237). The four asset names in project 746 identify the system boundary. The table below records implementation status for this build.
 
 | OpsCon asset | Status | Location in this build |
 | --- | --- | --- |
 | Ext.1 Vehicle Owner | Working | The [web interface](CarCareLog/frontend/index.html) and [browser interactions](CarCareLog/frontend/app.js) support manual entry and receipt text or image drafting with review. |
 | C.0 CarCareLog System | Partial | C.1 is the browser UI. C.2 is the [HTTP service](CarCareLog/backend/app.py) with [F.2.2 coordination](CarCareLog/backend/function_f22.py). C.3 stores confirmed records in SQLite. The [optional local account service](CarCareLog/backend/owner_site.py) signs owners in and gives each account a separate ledger on the same device. |
-| Ext.2 AI Model Runtime | Working locally | The [runtime adapter](CarCareLog/backend/receipt_runtime.py) calls the pinned model in a local Ollama service. The local adapter supports JPEG/PNG and pasted text. Typed vehicle questions use local retrieval and verified record arithmetic. Optional loopback keyword expansion receives only the question. The product runs locally. |
+| Ext.2 AI Model Runtime | Working locally | The [runtime adapter](CarCareLog/backend/receipt_runtime.py) calls the pinned model in a local Ollama service. The local adapter supports JPEG/PNG and pasted text. Typed vehicle questions use local retrieval and verified record arithmetic. If a local search finds no match, the optional loopback request sends only the question as owner data. The app checks up to five suggested terms and searches its local sources again. The product runs locally. |
 | Ext.3 Application Operator | Partial | The operator sets the model, runtime port, and timeout with environment variables and starts and stops the app from a terminal. Startup integrity checks and automatic snapshots cover local recovery. Operators use the documented CLI. |
 
 The service provider gives receipts to the owner outside the application. There is no direct service-provider integration.
+
+[PR #14](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/14) adds [terminal events](https://github.com/sysen5151-fall2026/CarCareLog-T18/blob/79cc19e1a8036228d8ebd2b79cc14c141a9a047d/docs/verification/operator-events.md) in `79cc19e` for operator output O7 (245246, SRD 1.2.7 and ASR 1.2.4). That change reports service status, AI failures and backup or recovery outcomes locally. Use the commit linked above to reproduce those messages. The earlier `9855183` baseline predates them. The [current main branch](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/main) includes changes as they are reviewed and merged.
 
 ## Use-case coverage
 
