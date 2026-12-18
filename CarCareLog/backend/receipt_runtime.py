@@ -10,17 +10,28 @@ The active vision build and historical text baseline are documented in the READM
 import base64
 import binascii
 import json
+import logging
 import os
 from contextlib import closing
 from http.client import HTTPConnection, HTTPException
+from threading import TIMEOUT_MAX
 
 
-def _env_number(name, default, kind=float):
+def _env_number(name, default, kind=float, *, maximum=TIMEOUT_MAX):
     try:
         value = kind(os.environ.get(name, default))
-        return value if value > 0 else kind(default)
+        if 0 < value <= maximum:
+            return value
     except ValueError:
-        return kind(default)
+        pass
+    logging.getLogger(__name__).warning("Invalid %s. Using default %s.", name, default)
+    return kind(default)
+
+
+def runtime_settings():
+    """Read the operator's loopback port and receipt timeout in seconds."""
+    return (_env_number("CARCARE_OLLAMA_PORT", "11434", int, maximum=65535),
+            _env_number("CARCARE_OLLAMA_TIMEOUT", "60"))
 
 
 PINNED_MODEL = "qwen3.5:4b"
@@ -30,8 +41,7 @@ MAX_IMAGE_BYTES = 4 * 1024 * 1024
 MAX_IMAGE_BASE64 = 4 * ((MAX_IMAGE_BYTES + 2) // 3)
 
 RUNTIME_HOST = "127.0.0.1"
-RUNTIME_PORT = _env_number("CARCARE_OLLAMA_PORT", "11434", int)
-RUNTIME_TIMEOUT = _env_number("CARCARE_OLLAMA_TIMEOUT", "60")
+RUNTIME_PORT, RUNTIME_TIMEOUT = runtime_settings()
 MAX_RESPONSE_BYTES = 32_768
 GENERATION_OPTIONS = {"temperature": 0, "seed": 18}
 KEEP_ALIVE = "30m"
