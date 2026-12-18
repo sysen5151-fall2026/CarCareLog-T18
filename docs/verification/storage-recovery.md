@@ -22,6 +22,14 @@ python CarCareLog/tools/recover_storage.py recover --accounts classroom/accounts
 
 Each action accepts either `--ledger` or `--accounts`. The operator and service share one exclusive process lock. Recovery preserves copies of damaged files beneath `damaged-*` in the snapshot directory. Inspect them before any manual disposal. For a recovered account registry, accounts created after the recovery point may need operator reconciliation with surviving ledger files. The next startup logs a warning if the selected snapshot exceeds 24 hours. A recent valid snapshot limits the possible loss to changes after its capture.
 
+### Operator input checks (C1)
+
+Use the full option names and one non-empty target. Missing or malformed options exit with status 2. A location with neither database nor archive fails with status 1 before creating a lock directory. A surviving archive can still restore a missing ledger. A denied filesystem operation stops the command. These commands rely on local operating system permissions.
+
+The receipt adapter reads a loopback port (1–65535) and a positive timeout in seconds within the platform timeout range. Invalid values produce a warning and revert independently to port 11434 or 60 seconds. The warning omits the supplied value.
+
+Run `python -m unittest discover -s tests -p test_operator_instructions.py -v` inside `CarCareLog`. The suite uses a temporary SQLite database and simulates denial at the service lock. It does not demonstrate a separate operator identity system or full IC-IN-05 acceptance.
+
 ## Controlled exercise
 
 Run `python CarCareLog/tools/measure_recovery.py` from the repository root. The drill creates disposable storage, seeds three synthetic receipts, captures a verified snapshot, adds one extra vehicle and damages the saved ledger. The account scenario also removes the synthetic account registry. The normal `run_demo.py` entry point starts on loopback. Successful recovery requires HTTP access to all three receipts and their $359.99 total. The account scenario also requires fresh logins and an empty second-owner ledger.
