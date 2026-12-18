@@ -6,7 +6,6 @@ import json
 import os
 import re
 import sqlite3
-import traceback
 from contextlib import closing, contextmanager
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -18,6 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 
 if __package__:
     from . import knowledge, manuals
+    from .operator_events import report
     from .recovery import RecoveryManager
     from .calendar_export import reminder_event
     from .history import history_answer
@@ -28,6 +28,7 @@ if __package__:
 else:
     import knowledge
     import manuals
+    from operator_events import report
     from recovery import RecoveryManager
     from calendar_export import reminder_event
     from history import history_answer
@@ -228,6 +229,11 @@ def seed_demo(db):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        # The default HTTP logger includes the raw target and its query string.
+        # Report only known operational events, never request values.
+        pass
+
     def open_ledger(self):
         return connect()
 
@@ -299,10 +305,12 @@ class Handler(BaseHTTPRequestHandler):
                 configured_ai_service_contract_limits={'receipt_drafter': drafter, 'services': SERVICES},
                 authorized_records_and_source_references=())
         except NotImplementedError:
+            report("ai.disabled")
             return self.reply({'status': 'unavailable', 'reason': 'not_configured', 'vehicle_id': car_id,
                 'proposal': None, 'message': 'AI drafting is off. Start the local model as the README describes, '
                 'or enter the record manually.'}, 503)
         except (ReceiptRuntimeUnavailable, ValueError):
+            report("ai.receipt_failed")
             return self.reply({'status': 'unavailable', 'reason': 'runtime_unavailable', 'vehicle_id': car_id,
                 'proposal': None, 'message': 'AI draft unavailable. Use manual entry.'}, 503)
         return self.reply({'status': 'needs_review', 'vehicle_id': car_id, 'owner_confirmed': False,
@@ -530,7 +538,7 @@ class Handler(BaseHTTPRequestHandler):
         except LookupError as exc:
             self.reply({"error": str(exc)}, 404)
         except Exception:
-            traceback.print_exc()
+            report("service.error")
             self.reply({"error": "Server error. Check the application terminal."}, 500)
 
     do_GET = do_POST = do_PUT = do_DELETE = handle_request
@@ -542,6 +550,7 @@ if __name__ == "__main__":
         port = int(os.environ.get("CARCARE_PORT", "8000"))
         with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
             recovery.start()
+            report("service.ready")
             print(f"CarCareLog is running at http://127.0.0.1:{port}", flush=True)
             print(f"Press Ctrl+C to stop. Your records are saved in {DB_PATH}.", flush=True)
             try:

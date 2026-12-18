@@ -14,6 +14,11 @@ import threading
 import time
 from uuid import uuid4
 
+if __package__:
+    from .operator_events import report
+else:
+    from operator_events import report
+
 
 LOG = logging.getLogger(__name__)
 OWNER = re.compile(r"[0-9a-f]{32}")
@@ -138,6 +143,15 @@ class RecoveryManager:
         return sorted((p for p in self.archive.iterdir() if p.is_dir() and SNAPSHOT.fullmatch(p.name)), reverse=True)
 
     def snapshot(self):
+        try:
+            location = self._publish_snapshot()
+        except (OSError, sqlite3.Error, RecoveryError):
+            report("backup.failed")
+            raise
+        report("backup.published")
+        return location
+
+    def _publish_snapshot(self):
         """Publish only after all copied databases pass validation; require the service lock."""
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")
         location = self.archive / f"snapshot-{stamp}-{uuid4().hex[:8]}"
@@ -190,7 +204,7 @@ class RecoveryManager:
                         sidecar.replace(preserved / sidecar.name)
                 replacement.replace(target)
             check_db(target, registry)
-            LOG.warning("Recovered %s from %s. Preserved damaged files in %s.", target, candidate.name, preserved)
+            report("recovery.restored")
             captured = datetime.strptime(candidate.name.split("-")[1], "%Y%m%d%H%M%S%f").replace(tzinfo=timezone.utc)
             age_hours = (datetime.now(timezone.utc) - captured).total_seconds() / 3600
             if age_hours > 24:
@@ -199,6 +213,13 @@ class RecoveryManager:
         raise RecoveryError(f"{target}: {reason} No verified snapshot was found. Original data retained.")
 
     def recover(self):
+        try:
+            self._check_and_restore()
+        except (OSError, sqlite3.Error, RecoveryError):
+            report("recovery.failed")
+            raise
+
+    def _check_and_restore(self):
         # Recognize a first launch without turning a previously recorded loss into an empty workspace.
         if not self.database.exists() and not self.generations():
             if self.accounts and any((self.database.parent / "ledgers").glob("*.sqlite3")):
@@ -229,7 +250,8 @@ class RecoveryManager:
             try:
                 self.snapshot()
             except (OSError, sqlite3.Error, RecoveryError):
-                LOG.exception("Periodic backup failed. The previous complete snapshot is retained.")
+                # snapshot() reported the failure. Keep the worker active for the next interval.
+                continue
 
     def __exit__(self, exc_type, exc, traceback):
         try:

@@ -237,6 +237,7 @@ class AccountHandler(app.Handler):
             return self.reply({"username": self.owner[1]})
         if self.command == "POST" and path in ("/api/receipt-draft", "/api/questions"):
             if not self.site.inference.acquire(blocking=False):
+                app.report("ai.busy")
                 return self.reply({"error": "The local assistant is busy. Try again shortly."}, 429)
             try:
                 return super().dispatch()
@@ -261,5 +262,6 @@ if __name__ == "__main__":
     with app.RecoveryManager.for_accounts(folder) as recovery:
         with make_server(port, folder) as service:
             recovery.start()
+            app.report("service.ready")
             print(f"CarCareLog account site: {service.site.origin}", flush=True)
             service.serve_forever()
