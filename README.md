@@ -4,9 +4,11 @@ Cornell SYSEN 5151 · Team 18 · Implementation and integration
 
 CarCareLog keeps a vehicle's confirmed service history, costs, and maintenance reminders together. The primary use case is **UC.1 Manage Maintenance Records**. The owner can paste receipt text or select a JPEG/PNG photo. The local model drafts a record. The application compares text-derived values with the source text and flags image-derived values for visual review. Nothing is saved until the owner selects **Confirm & save**.
 
-## Quick start for poster visitors
+## Start the final project build
 
-1. [Download the classroom build as a ZIP](https://github.com/sysen5151-fall2026/CarCareLog-T18/archive/refs/heads/final-poster-demo.zip) and extract it. Open a terminal in the extracted folder containing `run_demo.py`. You need [Python 3.10 or later](https://www.python.org/downloads/). The core workflow uses the Python standard library. To import PDF manuals, install the pinned reader with `python -m pip install -r CarCareLog/requirements-manual-pdf.txt` using the same Python as the launcher.
+The [tested report baseline](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/9855183cee03d6285665b0d433e3c9207b8248b8) is commit `9855183cee03d6285665b0d433e3c9207b8248b8`. It includes the [V08 outage test update](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/10) and [V07 simulation files](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/11). The [historical poster demo](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/final-poster-demo) (`final-poster-demo`, originally `eec482c`) predates both changes. The ZIP preserves the earlier README at the product commit. Use the instructions on this page for the final build.
+
+1. [Download the tested report baseline ZIP](https://github.com/sysen5151-fall2026/CarCareLog-T18/archive/9855183cee03d6285665b0d433e3c9207b8248b8.zip) and extract it. Open a terminal in the extracted folder containing `run_demo.py`. You need [Python 3.10 or later](https://www.python.org/downloads/). The core workflow uses the Python standard library. To import PDF manuals, install the pinned reader with `python -m pip install -r CarCareLog/requirements-manual-pdf.txt` using the same Python as the launcher.
 2. Start the app with the command for your computer.
 
    | Windows PowerShell | macOS or Linux terminal |
@@ -35,6 +37,20 @@ The ZIP includes a [synthetic oil-change receipt](CarCareLog/data/demo-receipt.p
 
 **Restore a workspace.** The standard launcher automatically snapshots SQLite while it is running. On restart it checks for damage and can restore from a verified local snapshot. See the [operator instructions and measured recovery times](docs/verification/storage-recovery.md).
 
+## Check and rerun V07-SIM
+
+From the extracted or cloned repository root (the folder containing `run_demo.py`), use Python 3.10 or later. On Windows, replace `python3` with `py -3`. The simulation starts its own local service with a temporary SQLite database. It needs only the Python standard library.
+
+```bash
+# Check the archived data and source hashes without starting a new run.
+python3 docs/verification/v07_sim/verify_sim.py docs/verification/v07_sim/run_01
+
+# Run both schedules and verify the new output.
+python3 docs/verification/v07_sim/START_HERE.py
+```
+
+Each replay writes a separate `SIM_*` directory under [docs/verification/v07_sim](docs/verification/v07_sim/README.md). The [archived run](docs/verification/v07_sim/run_01/summary.json) used source snapshot `5e4bae0` and took 8.727 seconds. It qualified 121/121 logical slots for two hours and 10,080/10,080 for the historical seven-day schedule. Each slot uses a real HTTP request. A virtual clock advances the schedule between requests, so these counts do not establish continuous uptime or recover the missing observation at minute 84 on December 5.
+
 ## Pinned versions
 
 The final report compares deployment options at the architecture level. Local inference keeps receipts on the owner's device and works offline once the weights are installed; the owner supplies adequate memory and compute. Hosted inference offloads model execution to the provider and requires network access, credentials, a policy for sending receipts and a plan for usage charges. Local receipt accuracy and latency are measured. Hosted performance and cost per receipt were not measured.
@@ -53,7 +69,7 @@ Round 3 ran from 2026-12-04T14:09:26.977+00:00 to 2026-12-04T16:09:27.498+00:00 
 
 The application builds differed. The round 2 fingerprint begins `4f6cfd3969cb`; the round 3 fingerprint begins `8a25964eb1c6`. Each stayed stable within its own window. The [original trial](docs/evidence/two-hour-local-availability.json) and [earlier two-minute check](docs/evidence/short-local-availability.json) remain in the evidence archive.
 
-**V07 prospective verification: Failed.** On December 5, 120/121 correct, in-slot dashboard reads on build `64b88f6` were recorded under the [criterion committed before launch](https://github.com/sysen5151-fall2026/CarCareLog-T18/blob/64b88f6536d4d9829303941b097dfad760eb41f3/docs/verification/v07-two-hour-core-availability.md). Round 3 was evaluated retrospectively when the team adopted the criterion on December 4. The earlier seven-day/99% verification remains **Not Run**. [Scope, raw data and per-slot check](docs/verification/v07-two-hour-core-availability.md).
+**V07 prospective verification: Failed.** On December 5, 120/121 correct, in-slot dashboard reads on build `64b88f6` were recorded under the [criterion committed before launch](https://github.com/sysen5151-fall2026/CarCareLog-T18/blob/64b88f6536d4d9829303941b097dfad760eb41f3/docs/verification/v07-two-hour-core-availability.md). Round 3 was evaluated retrospectively when the team adopted the criterion on December 4. A separate HTTP 200 read at 23:29:29 EST used a restarted service and a copy of the ledger. It fell outside the window and cannot establish service at minute 84. The earlier seven-day/99% verification remains **Not Run**. [Scope, raw data and per-slot check](docs/verification/v07-two-hour-core-availability.md).
 
 | Component | Pinned version | Notes |
 | --- | --- | --- |
@@ -63,7 +79,7 @@ The application builds differed. The round 2 fingerprint begins `4f6cfd3969cb`; 
 | Language model | `qwen3.5:4b` | Qwen3.5 4B from the [Ollama library](https://ollama.com/library/qwen3.5:4b), with image and text input. |
 | Quantization | Q4_K_M (4-bit, GGUF) | The GGUF weights start with `sha256:a9d0a3e1d8c9` and the vision projector with `sha256:e56a899b1540`. |
 | Generation settings | temperature 0, seed 18, thinking off, JSON schema output | Set in [`receipt_runtime.py`](CarCareLog/backend/receipt_runtime.py). Keep-alive 30 minutes. |
-| Request timeout | 60 seconds | Set `CARCARE_OLLAMA_TIMEOUT` to change it. |
+| Receipt drafting timeout | 60 seconds by default | Set `CARCARE_OLLAMA_TIMEOUT` to change it. The optional UC.4 [keyword lookup](CarCareLog/backend/knowledge.py) uses a separate 12-second timeout. |
 | Model license | Apache 2.0 | See the license supplied with the model. |
 
 The model tag, quantization, and digest are checked and written into every evaluation report, so a different build is easy to spot.
@@ -118,14 +134,28 @@ Use a fresh temporary database for each rehearsal. Keep real vehicle records off
 
 ## Reproduce on a clean machine
 
-You need Git and Python 3.10 or later. Ollama is needed only for the real-model steps.
+Use Git and Python 3.10 or later to check out the same product revision as the ZIP. Compare the output of `git rev-parse HEAD` with the full commit ID above. If you downloaded the ZIP, start at the dependency installation step in the extracted root.
 
 ```bash
-git clone --branch final-poster-demo https://github.com/sysen5151-fall2026/CarCareLog-T18.git
-cd CarCareLog-T18/CarCareLog
+git clone --no-checkout https://github.com/sysen5151-fall2026/CarCareLog-T18.git
+cd CarCareLog-T18
+git checkout --detach 9855183cee03d6285665b0d433e3c9207b8248b8
+git rev-parse HEAD
+```
+
+For the full regression suite, install the pinned PDF reader in a Python virtual environment. Run the following commands from the repository root with that environment active.
+
+```bash
+python3 -m pip install -r CarCareLog/requirements-manual-pdf.txt
+cd CarCareLog
 python3 -m unittest discover -s tests -v                # all tests, no model needed
 cd ..
 python3 CarCareLog/tools/smoke_test.py                  # primary use case end to end, stub runtime
+```
+
+Optional receipt evaluation requires a running Ollama service. Use a disposable copy for this step because the evaluator writes reports under `docs/evidence/`.
+
+```bash
 ollama pull qwen3.5:4b
 python3 CarCareLog/tools/smoke_test.py --real-model     # same walk-through with the pinned model
 python3 CarCareLog/tools/evaluate_receipts.py           # labeled-receipt evaluation report
@@ -151,22 +181,24 @@ py -3 CarCareLog/tools/compare_receipt_runtimes.py hosted --prompt-key   # type 
 py -3 CarCareLog/tools/compare_receipt_runtimes.py report
 ```
 
-The first two commands write `docs/evidence/lab13-receipt-comparison-local.json` and `-hosted.json`; `report` writes the side-by-side [`lab13-receipt-comparison.md`](docs/evidence/lab13-receipt-comparison.md) with accuracy, wrong values shown as found, latency, and the hosted token cost. The key is read without being shown or saved; `OPENAI_API_KEY` also works. Use `python3` on macOS or Linux.
+The [archived comparison status](docs/evidence/lab13-receipt-comparison-status.md) explains why the hosted results are unavailable in this build. After successful local and hosted runs on the same samples, `report` reads `docs/evidence/lab13-receipt-comparison-local.json` and `lab13-receipt-comparison-hosted.json` and writes `lab13-receipt-comparison.md` with accuracy, wrong values shown as found, latency, and the hosted token cost. The key is read without being shown or saved; `OPENAI_API_KEY` also works. Use `python3` on macOS or Linux.
 
 The checks catch values that are well formed but not on the receipt: a date or odometer reading that is not printed, a cost that is not printed next to the total (for example a subtotal), a shop name that is not printed, and miles entered without a unit. A value that is printed on the receipt but belongs to the wrong field can still pass, which is why the owner reviews every field before saving.
 
 ## OpsCon and as-built system
 
-Open [T18 Universe Context](https://cloud.innoslate.com/cornell/p/746/diagrams/asset/184237). The chart marks the four asset nodes by implementation status.
+Open [T18 Universe Context](https://cloud.innoslate.com/cornell/p/746/diagrams/asset/184237). The four asset names in project 746 identify the system boundary. The table below records implementation status for this build.
 
 | OpsCon asset | Status | Location in this build |
 | --- | --- | --- |
 | Ext.1 Vehicle Owner | Working | The [web interface](CarCareLog/frontend/index.html) and [browser interactions](CarCareLog/frontend/app.js) support manual entry and receipt text or image drafting with review. |
 | C.0 CarCareLog System | Partial | C.1 is the browser UI. C.2 is the [HTTP service](CarCareLog/backend/app.py) with [F.2.2 coordination](CarCareLog/backend/function_f22.py). C.3 stores confirmed records in SQLite. The [optional local account service](CarCareLog/backend/owner_site.py) signs owners in and gives each account a separate ledger on the same device. |
-| Ext.2 AI Model Runtime | Working locally | The [runtime adapter](CarCareLog/backend/receipt_runtime.py) calls the pinned model in a local Ollama service. The local adapter supports JPEG/PNG and pasted text. Typed vehicle questions use local retrieval and verified record arithmetic. Optional loopback keyword expansion receives only the question. The product runs locally. |
+| Ext.2 AI Model Runtime | Working locally | The [runtime adapter](CarCareLog/backend/receipt_runtime.py) calls the pinned model in a local Ollama service. The local adapter supports JPEG/PNG and pasted text. Typed vehicle questions use local retrieval and verified record arithmetic. If a local search finds no match, the optional loopback request sends only the question as owner data. The app checks up to five suggested terms and searches its local sources again. The product runs locally. |
 | Ext.3 Application Operator | Partial | The operator sets the model, runtime port, and timeout with environment variables and starts and stops the app from a terminal. Startup integrity checks and automatic snapshots cover local recovery. Operators use the documented CLI. |
 
 The service provider gives receipts to the owner outside the application. There is no direct service-provider integration.
+
+[PR #14](https://github.com/sysen5151-fall2026/CarCareLog-T18/pull/14) adds [terminal events](https://github.com/sysen5151-fall2026/CarCareLog-T18/blob/79cc19e1a8036228d8ebd2b79cc14c141a9a047d/docs/verification/operator-events.md) in `79cc19e` for operator output O7 (245246, SRD 1.2.7 and ASR 1.2.4). That change reports service status, AI failures and backup or recovery outcomes locally. Use the commit linked above to reproduce those messages. The earlier `9855183` baseline predates them. The [current main branch](https://github.com/sysen5151-fall2026/CarCareLog-T18/tree/main) includes changes as they are reviewed and merged.
 
 ## Use-case coverage
 
